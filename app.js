@@ -1,386 +1,164 @@
-(()=>{"use strict";})();
-const KEY="spotlightAcademyV1",days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
-const blank={school:{name:"Spotlight Academy",motto:"Strive for excellence",logo:"",pin:"1234",primary:"#102a56",gold:"#d5a63a",start:"08:00",end:"15:00",period:40,breakTime:"10:00",breakMins:20,lunch:"12:00",lunchMins:40,sport:"Friday"},teachers:[],classes:[],subjects:[],lessons:[],exams:[],duties:[],history:[],demo:false,lastBackup:"",trialStart:"",licenseKey:"",licenseExpiry:"",lastSync:""};
-let d=load(),admin=false,page="Dashboard";
-d={...structuredClone(blank),...d};d.school={...blank.school,...(d.school||{})};
-if(!d.trialStart){d.trialStart=new Date().toISOString();save()}
-function load(){try{return {...blank,...JSON.parse(localStorage.getItem(KEY))}}catch(e){return structuredClone(blank)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(d))}
-function log(a,b){d.history.unshift({date:new Date().toLocaleString(),action:a,detail:b});d.history=d.history.slice(0,200);save()}
-function $(x){return document.getElementById(x)}
-function esc(x){return String(x??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function say(x){$("toast").textContent=x;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
-function n(a,k){let f=a.find(x=>x.id===k);return f?f.name:"—"}
-function timeNum(t){let a=(t||"0:0").split(":").map(Number);return a[0]*60+a[1]}
-function fmt(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}let st=document.createElement("style");st.textContent="body{font-family:Arial;background:#f4f6fb}aside{background:linear-gradient(180deg,var(--navy),#071831)!important;color:#fff}aside button.active{background:var(--gold)!important;color:#102a56!important;font-weight:bold}.panel,.card{background:#fff;border-radius:16px;box-shadow:0 3px 14px #102a5618;border-top:4px solid var(--gold)}button{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 14px}button.gold{background:var(--gold);color:#102a56;font-weight:bold}button.secondary{background:#e8edf7;color:#102a56}button.danger{background:#b42318}th{background:var(--navy)!important;color:#fff!important}input,select{border:1px solid #cbd5e1;border-radius:9px;padding:10px}@media print{@page{size:A3 landscape;margin:10mm}aside,header,.no-print,#toast{display:none!important}main{margin:0!important}.daygrid{display:grid!important;grid-template-columns:repeat(5,1fr)!important}.single .daygrid,.single .head{display:none!important}}.printhead{text-align:center;padding:14px;border-bottom:4px solid var(--gold);margin-bottom:12px}.printhead img{max-height:80px}.printhead h1{color:var(--navy)}";document.head.appendChild(st);
-function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).toUpperCase().slice(-6).padStart(6,"0")}
-function makeKey(name,exp){return "SA-"+exp.replace(/-/g,"")+"-"+hash(name.trim().toLowerCase()+exp+"SPOTLIGHT2026")}
-function trialLeft(){return 14-Math.floor((Date.now()-new Date(d.trialStart))/86400000)}
-function isLicensed(){return d.demo||(d.licenseExpiry&&new Date(d.licenseExpiry+"T23:59:59")>new Date())||trialLeft()>0}
-function licenseText(){if(d.licenseExpiry&&new Date(d.licenseExpiry+"T23:59:59")>new Date())return "✅ Licensed until "+d.licenseExpiry;if(trialLeft()>0)return "🎓 Trial: "+trialLeft()+" day(s) left";return "⚠️ License expired. Activate in Settings."}
-function licenseBanner(){return `<div class="notice">${licenseText()}</div>`}
-function licensePanel(){return `<div class="panel"><h3>License / Trial</h3><p>${licenseText()}</p><label>License key</label><input id="licenseInput" value="${esc(d.licenseKey)}" placeholder="SA-YYYYMMDD-XXXXXX"><p><button type="button" id="activateLicense" class="gold">Activate License</button></p></div>`}
-function slots(){let o=[],t=timeNum(d.school.start),e=timeNum(d.school.end),p=+d.school.period||40,num=1;while(t+p<=e&&num<=14){let b=timeNum(d.school.breakTime),l=timeNum(d.school.lunch);if(t>=b&&t<b+ +d.school.breakMins){t=b+ +d.school.breakMins;continue}if(t>=l&&t<l+ +d.school.lunchMins){t=l+ +d.school.lunchMins;continue}if(t<b&&t+p>b){t=b+ +d.school.breakMins;continue}if(t<l&&t+p>l){t=l+ +d.school.lunchMins;continue}o.push({num:num,start:fmt(t),end:fmt(t+p)});t+=p;num++}return o}
-function teacherLoad(t){return d.lessons.filter(l=>l.teacherId===t).reduce((s,l)=>s+(l.doublePeriod?2:1),0)}
-function printHead(t){return `<div class="printhead">${d.school.logo?`<img src="${esc(d.school.logo)}">`:""}<h1>${esc(d.school.name)}</h1><div>${esc(d.school.motto)}</div><h2>${esc(t)}</h2></div>`}
-function showPrint(t,h){$("view").innerHTML='<button id="backBtn" class="no-print secondary">← Back</button>'+printHead(t)+h;setTimeout(()=>print(),150)}
-function backupReminder(){if(!d.lastBackup)return `<div class="notice">⚠️ No backup yet. Go to Data & backup.</div>`;let x=Math.floor((Date.now()-new Date(d.lastBackup))/86400000);return x>=7?`<div class="notice">⚠️ Last backup ${x} days ago.</div>`:`<div class="notice ok">✅ Last backup ${new Date(d.lastBackup).toLocaleString()}</div>`}function dashboard(){return head("Welcome to "+esc(d.school.name),"Timetable and examinations.",'<button class="gold" data-new="lesson">＋ Create lesson</button>')+(d.demo?`<div class="notice">🎓 DEMO MODE <button id="exitDemo" class="secondary">Exit Demo</button></div>`:"")+licenseBanner()+backupReminder()+`<div class="cards">${stats("Teachers",d.teachers.length)}${stats("Classes",d.classes.length)}${stats("Subjects",d.subjects.length)}${stats("Lessons",d.lessons.length)}</div><div class="panel"><h3>${esc(d.school.motto)}</h3><p>${esc(d.school.start)}–${esc(d.school.end)} · ${d.school.period} min · ${slots().length} periods/day</p><p>${slots().map(s=>"P"+s.num+" "+s.start+"–"+s.end).join(" · ")}</p>${admin&&!d.demo?'<button id="enterDemo" class="gold">Start Demo for Buyers</button>':""}</div><div class="panel"><h3>Recent activity</h3>${table(["Date","Action","Details"],d.history.slice(0,8).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join(""))}</div>`}
-function settings(){return head("School settings","Name, logo, colours, times, PIN, license.")+printHead("School Preview")+licensePanel()+`<div class="panel"><form id="settingsForm"><div class="formgrid">${field("name","School name",d.school.name)}${field("motto","Motto",d.school.motto)}${field("logo","Logo link",d.school.logo)}${field("primary","Primary colour",d.school.primary,"color")}${field("gold","Accent colour",d.school.gold,"color")}${field("start","Start",d.school.start,"time")}${field("end","End",d.school.end,"time")}${field("period","Period minutes",d.school.period,"number")}${field("breakTime","Break start",d.school.breakTime,"time")}${field("breakMins","Break minutes",d.school.breakMins,"number")}${field("lunch","Lunch start",d.school.lunch,"time")}${field("lunchMins","Lunch minutes",d.school.lunchMins,"number")}${field("sport","Sport day",d.school.sport)}${field("pin","New PIN blank=keep","","password")}</div><button>Save settings</button></form></div><div class="panel"><h3>Auto period times</h3>${slots().map(s=>"<b>P"+s.num+"</b> "+s.start+"–"+s.end).join("<br>")}</div>`}
-const configs={Teachers:{arr:"teachers",fields:[["name","Teacher name"],["code","Staff ID"],["maxLoad","Max periods/week","number"]]},Classes:{arr:"classes",fields:[["name","Class name"],["classTeacher","Class teacher"],["room","Classroom"],["size","Learners","number"]]},Subjects:{arr:"subjects",fields:[["name","Subject name"],["code","Code"],["periods","Periods/week","number"],["type","Theory/Practical"]]},Examinations:{arr:"exams",fields:[["date","Date","date"],["className","Class"],["subject","Subject"],["paper","Paper"],["start","Start","time"],["end","Finish","time"],["room","Room"],["candidates","Candidates","number"],["invigilators","Invigilators, comma"],["supervisor","Supervisor"]]},"Duty rosters":{arr:"duties",fields:[["day","Day"],["duty","Duty"],["person","Teacher/prefect"],["location","Location"]]}};
-function teacherSummary(){let total=slots().length*5;return `<div class="panel"><h3>Teacher load & free periods</h3>${table(["Teacher","Load","Max","Free","Status"],d.teachers.map(t=>{let l=teacherLoad(t.id),m=+t.maxLoad||0;return `<tr><td>${esc(t.name)}</td><td>${l}</td><td>${m||"—"}</td><td>${total-l}</td><td>${m&&l>m?"⚠️ Overloaded":"OK"}</td></tr>`}).join(""))}</div>`}
-function names(s){return String(s||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean)}
-function examWarnings(){let o=[];for(let i=0;i<d.exams.length;i++)for(let j=i+1;j<d.exams.length;j++){let a=d.exams[i],b=d.exams[j];if(a.date!==b.date||timeNum(a.start)>=timeNum(b.end)||timeNum(b.start)>=timeNum(a.end))continue;if(a.room&&a.room===b.room)o.push("Room clash "+a.room+" "+a.date);names(a.invigilators).forEach(x=>{if(names(b.invigilators).includes(x))o.push("Invigilator clash "+x+" "+a.date)});if(a.supervisor&&a.supervisor===b.supervisor)o.push("Supervisor clash "+a.supervisor);if(a.className&&a.className===b.className)o.push("Class clash "+a.className)}return [...new Set(o)]}
-function candidatesPerRoom(){let m={};d.exams.forEach(x=>{let k=[x.date,x.start,x.end,x.room||"No room"].join("|");m[k]=(m[k]||0)+(+x.candidates||0)});return Object.keys(m).sort().map(k=>{let p=k.split("|");return `<tr><td>${p[0]}</td><td>${p[1]}–${p[2]}</td><td>${esc(p[3])}</td><td><b>${m[k]}</b></td></tr>`}).join("")}
-function examTools(){let w=examWarnings();return `<div class="panel"><h3>Exam tools</h3>${w.length?`<div class="notice">⚠️ ${w.map(esc).join("<br>⚠️ ")}</div>`:'<div class="notice ok">No exam clashes.</div>'}<h4>Candidates per room</h4>${table(["Date","Time","Room","Candidates"],candidatesPerRoom())}<button id="printExams" class="gold">Print Exam Duty</button></div>`}
-function dutyTools(){return `<div class="panel"><h3>Duty tools</h3><p>Assembly, Break, Lunch, Gate, Sports.</p><button id="printDuties" class="gold">Print Duty Roster</button></div>`}function records(p){let c=configs[p];return head(p,"Add, edit and maintain.",admin?`<button class="gold" data-new="${p}">＋ Add record</button>`:"")+'<div id="editor"></div>'+table(c.fields.map(f=>f[1]).concat(["Actions"]),d[c.arr].map(x=>`<tr>${c.fields.map(f=>`<td>${esc(x[f[0]])}</td>`).join("")}<td>${admin?`<button class="secondary" data-edit="${p}:${x.id}">Edit</button> <button class="danger" data-del="${p}:${x.id}">Delete</button>`:"Read only"}</td></tr>`).join(""))+(p==="Teachers"?teacherSummary():"")+(p==="Examinations"?examTools():"")+(p==="Duty rosters"?dutyTools():"")}
-function formRecord(p,obj={}){if(!admin)return;let c=configs[p];$("editor").innerHTML=`<div class="panel"><h3>${obj.id?"Edit":"Add"} ${p}</h3><form id="recordForm" data-page="${p}"><input type="hidden" name="id" value="${esc(obj.id||"")}"><div class="formgrid">${c.fields.map(f=>field(f[0],f[1],obj[f[0]]||"",f[2]||"text")).join("")}</div><button>Save</button> <button type="button" class="secondary" id="cancel">Cancel</button></form></div>`}
-function clashes(){let o=[];for(let i=0;i<d.lessons.length;i++)for(let j=i+1;j<d.lessons.length;j++){let a=d.lessons[i],b=d.lessons[j];if(a.day!==b.day||timeNum(a.start)>=timeNum(b.end)||timeNum(b.start)>=timeNum(a.end))continue;if(a.teacherId===b.teacherId||a.classId===b.classId||(a.room&&a.room===b.room))o.push(1)}return o}
-function selectOptions(a,sel){return a.map(x=>`<option value="${x.id}" ${sel===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}
-function slotOptions(sel){return slots().map(s=>`<option value="${s.start}|${s.end}" ${sel===s.start?"selected":""}>P${s.num} ${s.start}–${s.end}</option>`).join("")}
-function lessonForm(l={}){$("editor").innerHTML=`<div class="panel"><h3>${l.id?"Edit":"Create"} lesson</h3><form id="lessonForm"><input type="hidden" name="id" value="${esc(l.id||"")}"><div class="formgrid"><div><label>Day</label><select name="day">${days.map(x=>`<option ${l.day===x?"selected":""}>${x}</option>`).join("")}</select></div><div><label>Period</label><select name="slot">${slotOptions(l.start)}</select></div><div><label>Double?</label><select name="doublePeriod"><option value="">Single</option><option value="yes" ${l.doublePeriod?"selected":""}>Double</option></select></div><div><label>Class</label><select name="classId" required>${selectOptions(d.classes,l.classId)}</select></div><div><label>Subject</label><select name="subjectId" required>${selectOptions(d.subjects,l.subjectId)}</select></div><div><label>Teacher</label><select name="teacherId" required>${selectOptions(d.teachers,l.teacherId)}</select></div>${field("room","Room",l.room||"")}</div><button>Save lesson</button> <button type="button" class="secondary" id="cancel">Cancel</button></form></div>`}
-function reliefPanel(){return `<div class="panel"><h3>Free teacher finder</h3><div class="formgrid"><div><label>Day</label><select id="reliefDay">${days.map(x=>`<option>${x}</option>`).join("")}</select></div><div><label>Period</label><select id="reliefSlot">${slotOptions("")}</select></div></div><button id="reliefBtn">Find free teachers</button><div id="reliefResult"></div></div>`}
-function timetable(){let c=clashes();return head("Timetable","Lessons, double periods, clashes.",admin?'<button class="gold" data-new="lesson">＋ Create lesson</button>':"")+(c.length?`<div class="notice">⚠️ ${c.length} clash(es)</div>`:'<div class="notice ok">No clashes.</div>')+'<div id="editor"></div>'+reliefPanel()+table(["Day","Time","Class","Subject","Teacher","Room","Actions"],d.lessons.slice().sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||a.start.localeCompare(b.start)).map(x=>`<tr><td>${x.day}</td><td>${x.start}–${x.end}${x.doublePeriod?" Double":""}</td><td>${n(d.classes,x.classId)}</td><td>${n(d.subjects,x.subjectId)}</td><td>${n(d.teachers,x.teacherId)}</td><td>${esc(x.room)}</td><td>${admin?`<button class="secondary" data-edit="lesson:${x.id}">Edit</button> <button class="danger" data-del="lesson:${x.id}">Delete</button>`:"View"}</td></tr>`).join(""))}function singleHTML(title,list){return printHead(title)+`<div class="daygrid">${days.map(day=>`<div class="day"><b>${day}</b>${list.filter(l=>l.day===day).sort((a,b)=>a.start.localeCompare(b.start)).map(l=>`<div class="lesson"><b>${l.start}–${l.end}</b><br>${n(d.classes,l.classId)} · ${n(d.subjects,l.subjectId)}<br>${n(d.teachers,l.teacherId)} ${esc(l.room||"")}</div>`).join("")||"<p>No lessons</p>"}</div>`).join("")}</div>`}
-function singleText(title,list){let txt="*"+d.school.name+"*\n*"+title+"*\n";days.forEach(day=>{txt+="\n*"+day+"*\n";let ls=list.filter(l=>l.day===day).sort((a,b)=>a.start.localeCompare(b.start));txt+=ls.length?ls.map(l=>l.start+"-"+l.end+" "+n(d.classes,l.classId)+" "+n(d.subjects,l.subjectId)).join("\n")+"\n":"No lessons\n"});return txt}
-function master(){return head("Master timetable","A3 print, teacher/class, WhatsApp.",'<button id="printMaster" class="secondary no-print">Print Master A3</button>')+`<div class="panel no-print"><h3>Teacher / Class</h3><div class="formgrid"><div><label>Teacher</label><select id="selTeacher">${selectOptions(d.teachers,"")}</select></div><div><label>Class</label><select id="selClass">${selectOptions(d.classes,"")}</select></div></div><p><button id="viewTeacher">View Teacher</button> <button id="printTeacher" class="secondary">Print Teacher</button> <button id="shareTeacher" class="gold">WhatsApp Teacher</button></p><p><button id="viewClass">View Class</button> <button id="printClass" class="secondary">Print Class</button> <button id="shareClass" class="gold">WhatsApp Class</button></p></div><div id="singleOut"></div>`+printHead("Master Timetable")+`<div class="daygrid">${days.map(day=>`<div class="day"><b>${day}</b>${d.lessons.filter(l=>l.day===day).sort((a,b)=>a.start.localeCompare(b.start)).map(l=>`<div class="lesson"><b>${l.start}–${l.end}</b><br>${n(d.classes,l.classId)} · ${n(d.subjects,l.subjectId)}<br>${n(d.teachers,l.teacherId)}</div>`).join("")}</div>`).join("")}</div>`}
-function dataPage(){return head("Data, backup & sync","Move data between phones.")+licenseBanner()+backupReminder()+`<div class="panel"><h3>Sync between phones</h3><p>Download sync file, send WhatsApp, other phone Restore.</p><p>Last sync: ${d.lastSync?new Date(d.lastSync).toLocaleString():"Never"}</p><button id="backup" class="gold">Download backup / sync</button> <label class="secondary" style="display:inline-block;padding:10px;border-radius:8px">Restore / Import <input type="file" id="restore" accept=".json" style="width:auto"></label></div><div class="panel"><h3>Demo</h3>${d.demo?'<button id="exitDemo" class="secondary">Exit Demo</button>':'<button id="enterDemo" class="gold">Start Demo</button>'}</div><div class="panel"><h3>History</h3>${table(["Date","Action","Details"],d.history.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join(""))}</div>`}
-function render(){$("view").classList.remove("single");document.documentElement.style.setProperty("--navy",d.school.primary);document.documentElement.style.setProperty("--gold",d.school.gold);$("schoolSide").textContent=d.school.name+(d.demo?" (DEMO)":"");$("title").textContent=page;$("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("view").innerHTML=page==="Dashboard"?dashboard():page==="Settings"?settings():page==="Timetable"?timetable():page==="Master timetable"?master():page==="Data & backup"?dataPage():records(page)}
-function doSingle(kind,action){let isT=kind==="teacher",sel=$(isT?"selTeacher":"selClass");if(!sel||!sel.value){say("Add teacher/class first");return}let title=(isT?"Teacher: ":"Class: ")+n(isT?d.teachers:d.classes,sel.value),list=d.lessons.filter(l=>isT?l.teacherId===sel.value:l.classId===sel.value);if(action==="share"){open("https://wa.me/?text="+encodeURIComponent(singleText(title,list)),"_blank");return}$("singleOut").innerHTML=singleHTML(title,list);if(action==="print"){$("view").classList.add("single");setTimeout(()=>{print();setTimeout(()=>$("view").classList.remove("single"),500)},100)}}$("view").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;
-if(b.id==="activateLicense"){let key=$("licenseInput").value.trim().toUpperCase(),m=key.match(/^SA-(\d{4})(\d{2})(\d{2})-[A-Z0-9]{6}$/);if(!m){say("Wrong key format");return}let exp=m[1]+"-"+m[2]+"-"+m[3];if(key!==makeKey(d.school.name,exp)){say("Key does not match school name");return}d.licenseKey=key;d.licenseExpiry=exp;log("License",exp);render();say("Licensed until "+exp);return}
-if(b.id==="enterDemo")return enterDemo();if(b.id==="exitDemo")return exitDemo();if(b.id==="backBtn")return render();
-if(b.id==="printExams"){let w=examWarnings();showPrint("Examination Duty",(w.length?`<div class="notice">⚠️ ${w.map(esc).join("<br>")}</div>`:"")+table(["Date","Time","Class","Subject","Paper","Room","Candidates","Invigilators","Supervisor"],d.exams.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.start)}–${esc(x.end)}</td><td>${esc(x.className)}</td><td>${esc(x.subject)}</td><td>${esc(x.paper)}</td><td>${esc(x.room)}</td><td>${esc(x.candidates)}</td><td>${esc(x.invigilators)}</td><td>${esc(x.supervisor)}</td></tr>`).join(""))+"<h3>Candidates per room</h3>"+table(["Date","Time","Room","Candidates"],candidatesPerRoom()));return}
-if(b.id==="printDuties"){showPrint("Duty Roster",table(["Day","Duty","Person","Location"],d.duties.slice().sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)).map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.duty)}</td><td>${esc(x.person)}</td><td>${esc(x.location)}</td></tr>`).join("")));return}
-if(b.id==="printMaster"){$("singleOut").innerHTML="";print();return}
-if(b.id==="viewTeacher")return doSingle("teacher","view");if(b.id==="printTeacher")return doSingle("teacher","print");if(b.id==="shareTeacher")return doSingle("teacher","share");
-if(b.id==="viewClass")return doSingle("class","view");if(b.id==="printClass")return doSingle("class","print");if(b.id==="shareClass")return doSingle("class","share");
-if(b.id==="reliefBtn"){let day=$("reliefDay").value,p=$("reliefSlot").value.split("|"),busy=d.lessons.filter(l=>l.day===day&&timeNum(l.start)<timeNum(p[1])&&timeNum(p[0])<timeNum(l.end)).map(l=>l.teacherId),free=d.teachers.filter(t=>!busy.includes(t.id));$("reliefResult").innerHTML=free.length?free.map(t=>`<p>✅ ${esc(t.name)} load ${teacherLoad(t.id)}</p>`).join(""):"<p>No free teacher</p>";return}
-if(b.dataset.new){if(b.dataset.new==="lesson"){page="Timetable";render();lessonForm()}else formRecord(b.dataset.new);return}
-if(b.dataset.edit){let p=b.dataset.edit.split(":");let item=p[0]==="lesson"?d.lessons.find(x=>x.id===p[1]):d[configs[p[0]].arr].find(x=>x.id===p[1]);if(p[0]==="lesson"){page="Timetable";render();lessonForm(item)}else formRecord(p[0],item);return}
-if(b.dataset.del){if(!admin)return;let p=b.dataset.del.split(":"),key=p[0]==="lesson"?"lessons":configs[p[0]].arr;if(confirm("Delete?")){d[key]=d[key].filter(x=>x.id!==p[1]);log("Deleted",p[0]);render()}return}
-if(b.id==="cancel")render();
-if(b.id==="backup"){d.lastBackup=new Date().toISOString();d.lastSync=d.lastBackup;save();let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="spotlight-backup.json";a.click();log("Backup","Downloaded");render()}
-});$("view").addEventListener("submit",e=>{e.preventDefault();let f=e.target,data=Object.fromEntries(new FormData(f));
-if(!admin){say("Teacher view only");return}
-if(!isLicensed()&&f.id!=="settingsForm"){say("License expired. Activate in Settings.");page="Settings";render();return}
-if(f.id==="settingsForm"){let pin=data.pin;delete data.pin;Object.assign(d.school,data);if(pin)d.school.pin=pin;d.school.period=+data.period||40;d.school.breakMins=+data.breakMins||0;d.school.lunchMins=+data.lunchMins||0;log("Settings","Updated");render();say("Settings saved");return}
-if(f.id==="recordForm"){let p=f.dataset.page,c=configs[p];c.fields.forEach(x=>{if(x[2]==="number")data[x[0]]=+data[x[0]]||0});if(data.id){let i=d[c.arr].findIndex(x=>x.id===data.id);if(i>=0)d[c.arr][i]=data}else{data.id=id();d[c.arr].push(data)}log("Saved",p+" "+(data.name||data.subject||data.duty||""));render();say("Saved");return}
-if(f.id==="lessonForm"){let p=data.slot.split("|");data.start=p[0];data.end=p[1];delete data.slot;data.doublePeriod=data.doublePeriod==="yes";if(data.doublePeriod){let all=slots(),i=all.findIndex(s=>s.start===data.start);if(all[i+1])data.end=all[i+1].end;else{data.doublePeriod=false;say("No next period, saved single")}}if(data.id){let i=d.lessons.findIndex(x=>x.id===data.id);if(i>=0)d.lessons[i]=data}else{data.id=id();d.lessons.push(data)}log("Saved","Lesson "+data.day+" "+data.start);render();say(clashes().length?"Saved, clash found":"Lesson saved")}
-});
-$("view").addEventListener("change",e=>{if(e.target.id!=="restore")return;let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.school||!Array.isArray(x.teachers))throw 0;d={...structuredClone(blank),...x};d.school={...blank.school,...x.school};d.lastSync=new Date().toISOString();log("Restored","Sync imported");render();say("Imported")}catch(err){say("Wrong backup file")}};r.readAsText(file)});let ms=document.createElement("style");ms.textContent="@media(max-width:850px){aside{position:fixed!important;left:0;top:0;bottom:0;width:78%;max-width:320px;z-index:50;transform:translateX(-105%);transition:.25s}aside.open{transform:translateX(0)}}";document.head.appendChild(ms):
-/* ==========================================
-   SPOTLIGHT ACADEMY
-   MISSING FUNCTIONS AND APPLICATION STARTUP
-========================================== */
-
-// 1. GENERAL DISPLAY FUNCTIONS
-
-function head(title, subtitle = "", actions = "") {
-  return `
-    <div class="head">
-      <h2>${title}</h2>
-      <p>${subtitle}</p>
-      <div>${actions}</div>
-    </div>`;
-}
-
-function table(headers, rows) {
-  return `
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr>
-        </thead>
-        <tbody>
-          ${rows || `<tr><td colspan="${headers.length}">No records available</td></tr>`}
-        </tbody>
-      </table>
-    </div>`;
-}
-
-function field(name, label, value = "", type = "text") {
-  return `
-    <div class="form-field">
-      <label for="${esc(name)}">${esc(label)}</label>
-      <input
-        id="${esc(name)}"
-        name="${esc(name)}"
-        type="${esc(type)}"
-        value="${esc(value)}"
-        ${type === "number" ? 'min="0"' : ""}
-      >
-    </div>`;
-}
-
-function stats(label, value) {
-  return `
-    <div class="card">
-      <h3>${esc(label)}</h3>
-      <h2>${value}</h2>
-    </div>`;
-}
-
-// 2. DEMO MODE
-
-function enterDemo() {
-  if (!confirm("Start demonstration mode?")) return;
-
-  d.demo = true;
-  admin = true;
-
-  log("Demo", "Demonstration mode started");
-  save();
-  render();
-  say("Demo mode activated");
-}
-
-function exitDemo() {
-  if (!confirm("Exit demonstration mode?")) return;
-
-  d.demo = false;
-  admin = false;
-
-  log("Demo", "Demonstration mode ended");
-  save();
-  render();
-  say("Demo mode ended");
-}
-
-// 3. NAVIGATION
-
-function buildNavigation() {
-  const pages = [
-    "Dashboard",
-    "Teachers",
-    "Classes",
-    "Subjects",
-    "Timetable",
-    "Master timetable",
-    "Examinations",
-    "Duty rosters",
-    "Settings",
-    "Data & backup"
-  ];
-
-  const nav = $("nav");
-  if (!nav) return;
-
-  nav.innerHTML = pages.map(p => `
-    <button type="button" data-page="${p}">
-      ${p}
-    </button>
-  `).join("") + `
-    <button type="button" id="adminLogin">
-      Administrator login
-    </button>
-    <button type="button" id="adminLogout">
-      Log out
-    </button>
-  `;
-
-  nav.addEventListener("click", function(e) {
-    const button = e.target.closest("button");
-    if (!button) return;
-
-    if (button.id === "adminLogin") {
-      const pin = prompt("Enter administrator PIN:");
-
-      if (pin === null) return;
-
-      if (pin === d.school.pin) {
-        admin = true;
-        say("Administrator access granted");
-        render();
-      } else {
-        say("Incorrect PIN");
-      }
-      return;
-    }
-
-    if (button.id === "adminLogout") {
-      admin = false;
-      render();
-      say("Administrator logged out");
-      return;
-    }
-
-    if (button.dataset.page) {
-      page = button.dataset.page;
-      render();
-    }
-  });
-}
-
-// 4. IMPROVED TIMETABLE VALIDATION
-
-function validateLesson(lesson) {
-  const errors = [];
-
-  if (!d.teachers.some(x => x.id === lesson.teacherId))
-    errors.push("Select a valid teacher.");
-
-  if (!d.classes.some(x => x.id === lesson.classId))
-    errors.push("Select a valid class.");
-
-  if (!d.subjects.some(x => x.id === lesson.subjectId))
-    errors.push("Select a valid subject.");
-
-  if (timeNum(lesson.start) >= timeNum(lesson.end))
-    errors.push("Lesson finishing time must be later than starting time.");
-
-  const conflict = d.lessons.some(x =>
-    x.id !== lesson.id &&
-    x.day === lesson.day &&
-    timeNum(lesson.start) < timeNum(x.end) &&
-    timeNum(x.start) < timeNum(lesson.end) &&
-    (
-      x.teacherId === lesson.teacherId ||
-      x.classId === lesson.classId ||
-      (lesson.room && x.room === lesson.room)
-    )
-  );
-
-  if (conflict)
-    errors.push("Teacher, class or classroom timetable clash detected.");
-
-  return errors;
-}
-
-// 5. AUTOMATIC TIMETABLE GENERATION
-
-function generateTimetable() {
-  if (!admin) {
-    say("Administrator access required");
-    return;
-  }
-
-  if (!d.teachers.length || !d.classes.length || !d.subjects.length) {
-    say("Register teachers, classes and subjects first");
-    return;
-  }
-
-  if (!confirm("Generate a new timetable? Existing lessons will be replaced.")) return;
-
-  const periods = slots();
-  const generated = [];
-  const teacherBusy = new Set();
-  const classBusy = new Set();
-
-  for (const cls of d.classes) {
-    for (const subject of d.subjects) {
-      let required = Math.max(0, Number(subject.periods) || 0);
-
-      while (required > 0) {
-        let placed = false;
-
-        for (const day of days) {
-          for (const period of periods) {
-            if (required <= 0) break;
-
-            const key = day + "|" + period.start;
-
-            if (classBusy.has(cls.id + "|" + key)) continue;
-
-            const teacher = d.teachers.find(t =>
-              !teacherBusy.has(t.id + "|" + key)
-            );
-
-            if (!teacher) continue;
-
-            const lesson = {
-              id: id(),
-              day,
-              start: period.start,
-              end: period.end,
-              classId: cls.id,
-              subjectId: subject.id,
-              teacherId: teacher.id,
-              room: cls.room || "",
-              doublePeriod: false
-            };
-
-            generated.push(lesson);
-            teacherBusy.add(teacher.id + "|" + key);
-            classBusy.add(cls.id + "|" + key);
-
-            required--;
-            placed = true;
-          }
-          if (!required) break;
-        }
-
-        if (!placed) {
-          say("Not all lessons could be scheduled. Check available periods and teacher allocations.");
-          d.lessons = generated;
-          log("Timetable", "Partially generated");
-          save();
-          render();
-          return;
-        }
-      }
-    }
-  }
-
-  d.lessons = generated;
-  log("Timetable", "Automatic timetable generated");
-  save();
-  render();
-  say("Timetable generated successfully");
-}
-
-// 6. SAFE BACKUP
-
-function saveBackup() {
-  try {
-    const backup = JSON.stringify(d, null, 2);
-    const blob = new Blob([backup], {
-      type: "application/json"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-
-    a.href = url;
-    a.download = "Spotlight-Academy-Backup.json";
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-    d.lastBackup = new Date().toISOString();
-    save();
-
-    say("Backup downloaded");
-  } catch (error) {
-    say("Backup failed");
-  }
-}
-
-// 7. APPLICATION STARTUP
-
-function startSpotlightAcademy() {
-  const required = ["nav", "view", "title", "schoolSide", "toast"];
-
-  required.forEach(id => {
-    if (!$ (id)) {
-      const element = document.createElement("div");
-      element.id = id;
-      document.body.appendChild(element);
-    }
-  });
-
-  buildNavigation();
-  render();
-
-  console.log("Spotlight Academy system started successfully.");
-}
-
-// 8. START APPLICATION WHEN PAGE LOADS
-
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    startSpotlightAcademy,
-    { once: true }
-  );
-} else {
-  startSpotlightAcademy();
-}
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotlight Timetable</title>
+<style>
+:root{--navy:#123a6d;--blue:#1d6fb8;--gold:#d4a017;--bg:#f4f7fb;--card:#fff;--text:#17202a}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+button{background:var(--blue);color:#fff;border:0;padding:11px 14px;border-radius:9px;font-weight:bold;margin:4px;cursor:pointer}
+button.gold{background:var(--gold);color:#111}button.red{background:#b42318}button.grey{background:#667085}
+input,select,textarea{width:100%;padding:11px;margin:5px 0 12px;border:1px solid #bbb;border-radius:8px;background:#fff}
+label{font-weight:bold}.card{background:var(--card);padding:16px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.hidden{display:none!important}.muted{color:#667085}.warn{background:#fff3cd;padding:12px;border-radius:10px}
+header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:14px;display:flex;justify-content:space-between;align-items:center}
+header img{max-height:55px;background:#fff;border-radius:8px;padding:3px}
+aside{background:var(--navy);padding:10px}aside button{display:block;width:100%;text-align:left;background:transparent}
+aside button:hover{background:#ffffff22}main{padding:16px;max-width:1200px;margin:auto}
+.tablewrap{overflow:auto;background:#fff;border-radius:12px}table{border-collapse:collapse;width:100%;min-width:650px}
+th{background:var(--navy);color:#fff}th,td{border:1px solid #ddd;padding:9px;text-align:left}
+#login{max-width:430px;margin:45px auto;padding:20px}.logo{text-align:center}
+@media(max-width:700px){aside{display:none}aside.open{display:block}}
+@media print{header,aside,.noprint{display:none!important}main{padding:0;max-width:none}body{background:#fff}}
+@page{size:A3 landscape;margin:10mm}
+</style></head><body>
+<section id="login"><div class="card logo"><h1 id="loginSchool">Spotlight Timetable</h1>
+<p id="loginMotto" class="muted"></p><div id="trialBox" class="warn"></div>
+<form id="loginForm"><label>Administrator PIN</label>
+<input id="pin" type="password" inputmode="numeric" placeholder="Default 1234">
+<button style="width:100%">Login as Administrator</button><p id="err" style="color:red"></p></form>
+<button id="teacher" class="grey" style="width:100%">View as Teacher</button>
+<button id="demoBtn" class="gold" style="width:100%">Start Demo</button></div></section>
+<section id="app" class="hidden">
+<header><button id="menu">☰</button><div><b id="appSchool"></b><div id="appTerm"></div></div>
+<img id="appLogo" class="hidden"><button id="lock" class="gold">Lock</button></header>
+<aside><nav id="nav"></nav></aside><main id="main"></main></section>
+<script>const $=x=>document.getElementById(x),KEY="spotlight_v5",days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const blank={school:{name:"Spotlight School",logo:"",motto:"Excellence Through Discipline",address:"",phone:"",email:"",year:new Date().getFullYear(),term:"Term 1",primary:"#123a6d",secondary:"#1d6fb8",gold:"#d4a017",bg:"#f4f7fb",dark:false,open:"07:30",close:"15:30",periods:8,duration:40,saturday:false,breakOn:true,breakStart:"10:00",breakDur:20,lunchOn:true,lunchStart:"13:00",lunchDur:60,sportDay:"Wednesday",sportStart:"14:00",sportDur:90,sportBlock:true,pin:"1234",autoLogout:0},trialStart:Date.now(),licenseKey:"",licenseExpiry:"",teachers:[],classes:[],subjects:[],lessons:[],exams:[],duties:[],history:[],lastBackup:"",demo:false};
+let d;try{d={...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){d=structuredClone(blank)}
+d.school={...blank.school,...d.school};let page="Dashboard",admin=false,editId="",search="";
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(d));apply()}
+function log(x){d.history.unshift({time:new Date().toLocaleString(),action:x});d.history=d.history.slice(0,200)}
+function apply(){let s=d.school,r=document.documentElement.style;r.setProperty("--navy",s.primary);r.setProperty("--blue",s.secondary);r.setProperty("--gold",s.gold);r.setProperty("--bg",s.dark?"#111827":s.bg);r.setProperty("--card",s.dark?"#1f2937":"#fff");r.setProperty("--text",s.dark?"#f9fafb":"#17202a");$("loginSchool").textContent=s.name;$("loginMotto").textContent=s.motto;$("appSchool").textContent=s.name;$("appTerm").textContent=s.year+" • "+s.term;if(s.logo){$("appLogo").src=s.logo;$("appLogo").classList.remove("hidden")}else $("appLogo").classList.add("hidden");trial()}
+function mins(t){let[a,b]=t.split(":").map(Number);return a*60+b}
+function time(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function slots(){let s=d.school,out=[],cur=mins(s.open),n=1;while(n<=+s.periods&&cur<mins(s.close)){let end=cur+ +s.duration;let br=s.breakOn&&cur<mins(s.breakStart)+ +s.breakDur&&end>mins(s.breakStart);let lu=s.lunchOn&&cur<mins(s.lunchStart)+ +s.lunchDur&&end>mins(s.lunchStart);if(br){out.push({label:"BREAK",start:s.breakStart,end:time(mins(s.breakStart)+ +s.breakDur),break:true});cur=mins(s.breakStart)+ +s.breakDur;continue}if(lu){out.push({label:"LUNCH",start:s.lunchStart,end:time(mins(s.lunchStart)+ +s.lunchDur),break:true});cur=mins(s.lunchStart)+ +s.lunchDur;continue}out.push({label:"P"+n,start:time(cur),end:time(end)});cur=end;n++}return out}
+function activeDays(){return d.school.saturday?days:days.slice(0,5)}
+function licenseDays(){if(d.licenseExpiry)return Math.ceil((new Date(d.licenseExpiry)-Date.now())/86400000);return 14-Math.floor((Date.now()-d.trialStart)/86400000)}
+function trial(){let n=licenseDays();$("trialBox").innerHTML=n>0?(d.licenseExpiry?"License: ":"Free trial: ")+n+" day(s) left":"<b>Expired.</b> Enter license key in Settings.";return n>0}
+apply();function say(x){alert(x)}
+function enterDemo(){if(!confirm("Start DEMO? Real data kept safe."))return;localStorage.setItem(KEY+"_real",JSON.stringify(d));let keep={trialStart:d.trialStart,licenseKey:d.licenseKey,licenseExpiry:d.licenseExpiry},sch={...d.school};let t=[{id:id(),name:"Mr Chisaiya",code:"T01",maxLoad:25,phone:""},{id:id(),name:"Miss Mhuru",code:"T02",maxLoad:25,phone:""},{id:id(),name:"Mrs Moyo",code:"T03",maxLoad:24,phone:""}];let c=[{id:id(),name:"Form 1A",classTeacher:"Mr Chisaiya",room:"Room 1",size:30},{id:id(),name:"Form 2A",classTeacher:"Miss Mhuru",room:"Room 2",size:28}];let s=["Mathematics","English","Heritage Studies","Science"].map(x=>({id:id(),name:x,code:x.slice(0,3).toUpperCase(),periods:5,type:"Theory"}));let sl=slots().filter(x=>!x.break),lessons=[];activeDays().forEach((day,i)=>{if(sl[0])lessons.push({id:id(),day,start:sl[0].start,end:sl[0].end,classId:c[0].id,subjectId:s[i%4].id,teacherId:t[i%3].id,room:"Room 1"});if(sl[1])lessons.push({id:id(),day,start:sl[1].start,end:sl[1].end,classId:c[1].id,subjectId:s[(i+1)%4].id,teacherId:t[(i+1)%3].id,room:"Room 2"})});d={...structuredClone(blank),...keep,school:sch,teachers:t,classes:c,subjects:s,lessons,exams:[{id:id(),date:new Date().toISOString().slice(0,10),className:"Form 1A",subject:"Mathematics",paper:"Paper 1",start:"09:00",end:"11:00",room:"Hall",capacity:60,candidates:30,invigilators:"Mr Chisaiya, Miss Mhuru",supervisor:"Mrs Moyo"}],duties:[{id:id(),day:"Monday",duty:"Assembly",person:"Mr Chisaiya",location:"Hall"},{id:id(),day:"Monday",duty:"Break",person:"Miss Mhuru",location:"Playground"},{id:id(),day:"Monday",duty:"Lunch",person:"Mrs Moyo",location:"Dining"}],history:[],demo:true};save();admin=true;start()}
+function exitDemo(){let r=localStorage.getItem(KEY+"_real");if(r){d={...structuredClone(blank),...JSON.parse(r)};d.school={...blank.school,...d.school};d.demo=false;save()}page="Dashboard";render()}
+function start(){$("login").classList.add("hidden");$("app").classList.remove("hidden");render();if(d.school.autoLogout>0)setTimeout(()=>location.reload(),d.school.autoLogout*60000)}
+$("loginForm").onsubmit=e=>{e.preventDefault();if($("pin").value===d.school.pin){admin=true;start()}else $("err").textContent="Incorrect PIN"};
+$("teacher").onclick=()=>{admin=false;start()};$("demoBtn").onclick=enterDemo;$("lock").onclick=()=>location.reload();
+$("menu").onclick=()=>document.querySelector("aside").classList.toggle("open");
+const pages=["Dashboard","Settings","Teachers","Classes","Subjects","Timetable","Master timetable","Examinations","Duty rosters","Data & backup"];
+$("nav").innerHTML=pages.map(p=>`<button data-page="${p}">${p}</button>`).join("");
+$("nav").onclick=e=>{let b=e.target.closest("[data-page]");if(b){page=b.dataset.page;editId="";search="";document.querySelector("aside").classList.remove("open");render()}};
+function head(t,desc){return `<div><h2>${t}</h2><p class="muted">${desc}</p></div>`}
+function table(cols,rows){return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length}">No records yet.</td></tr>`}</tbody></table></div>`}
+function field(k,label,val,type){return `<div><label>${label}</label><input name="${k}" type="${type||"text"}" value="${esc(val)}"></div>`}
+function sel(k,label,val,opts){return `<div><label>${label}</label><select name="${k}">${opts.map(o=>`<option ${o==val?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`}
+function check(k,label,val){return `<label><input name="${k}" type="checkbox" ${val?"checked":""} style="width:auto"> ${label}</label><br>`}
+function printHead(t){let s=d.school;return `<div style="text-align:center;padding:12px;border-bottom:4px solid var(--gold)">${s.logo?`<img src="${esc(s.logo)}" style="max-height:80px">`:""}<h1 style="color:var(--navy);margin:5px">${esc(s.name)}</h1><div>${esc(s.motto)}</div><div>${esc(s.address)} ${esc(s.phone)} ${esc(s.email)}</div><h2>${esc(t)} • ${esc(s.year)} ${esc(s.term)}</h2></div>`}
+function download(name,text,type){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain"}));a.download=name;a.click()}
+function word(name,title,html){download(name+".doc",`<html><head><meta charset="utf-8"></head><body>${printHead(title)}${html}</body></html>`,"application/msword")}
+async function shareText(title,text){if(navigator.share){try{await navigator.share({title,text})}catch(e){}}else{await navigator.clipboard.writeText(text);say("Copied. Paste on WhatsApp.")}}
+function backupText(){if(!d.lastBackup)return "No backup yet. Go to Data & backup.";let x=Math.floor((Date.now()-new Date(d.lastBackup))/86400000);return x>=7?"⚠️ Last backup "+x+" days ago.":"Last backup "+new Date(d.lastBackup).toLocaleString()}function render(){apply();let f={"Dashboard":dash,"Settings":settings,"Teachers":teachers,"Classes":classes,"Subjects":subjects,"Timetable":timetable,"Master timetable":master,"Examinations":exams,"Duty rosters":duties,"Data & backup":dataPage};$("main").innerHTML=(d.demo?`<div class="warn noprint"><b>DEMO MODE</b> <button onclick="exitDemo()">Exit Demo</button></div>`:"")+(!trial()?`<div class="warn noprint"><b>Trial/license expired.</b> Go to Settings to activate.</div>`:"")+f[page]();bind()}
+function dash(){return head("Dashboard","Welcome to "+esc(d.school.name))+`<div class="grid">${[["Teachers",d.teachers.length],["Classes",d.classes.length],["Subjects",d.subjects.length],["Lessons",d.lessons.length],["Examinations",d.exams.length],["Duties",d.duties.length]].map(x=>`<div class="card"><h1>${x[1]}</h1><b>${x[0]}</b></div>`).join("")}</div><div class="card"><b>Backup:</b> ${backupText()}<br><b>Periods:</b> ${slots().map(s=>s.label+" "+s.start+"-"+s.end).join(" • ")}</div><div class="card noprint"><button onclick="enterDemo()">Sample Demo Data</button><button class="gold" onclick="page='Settings';render()">School Settings</button></div>`}
+function settings(){let s=d.school;if(!admin)return head("Settings","Administrator only.");return head("Settings","Change, preview, then Save. Applies everywhere.")+`
+<form id="setForm"><div class="card"><h3>1.1 School Identity</h3><div class="grid">
+${field("name","School name",s.name)}${field("motto","Motto",s.motto)}${field("address","Address",s.address)}${field("phone","Contact numbers",s.phone)}${field("email","Email",s.email,"email")}${field("year","Academic year",s.year,"number")}${sel("term","Current term",s.term,["Term 1","Term 2","Term 3"])}
+<div><label>School logo</label><input id="logoFile" type="file" accept="image/*">${s.logo?`<img src="${esc(s.logo)}" style="max-height:70px">`:""}</div></div></div>
+<div class="card"><h3>1.2 Appearance</h3><div class="grid">${field("primary","Primary colour",s.primary,"color")}${field("secondary","Secondary colour",s.secondary,"color")}${field("gold","Gold accent",s.gold,"color")}${field("bg","Background",s.bg,"color")}</div>${check("dark","Dark mode",s.dark)}<div id="preview" style="padding:14px;border-radius:10px;color:#fff;background:linear-gradient(135deg,${s.primary},${s.secondary});border-bottom:6px solid ${s.gold}"><b>${esc(s.name)}</b><br>${esc(s.motto)}</div></div>
+<div class="card"><h3>1.3 Timetable</h3><div class="grid">${field("open","Opening time",s.open,"time")}${field("close","Closing time",s.close,"time")}${field("periods","Periods per day",s.periods,"number")}${field("duration","Minutes per period",s.duration,"number")}</div>${check("saturday","Saturday lessons",s.saturday)}<b>Auto periods:</b> ${slots().map(x=>x.label+" "+x.start+"-"+x.end).join(" • ")}</div>
+<div class="card"><h3>1.4 Break / 1.5 Lunch / 1.6 Sports</h3><div class="grid">${field("breakStart","Break start",s.breakStart,"time")}${field("breakDur","Break minutes",s.breakDur,"number")}${field("lunchStart","Lunch start",s.lunchStart,"time")}${field("lunchDur","Lunch minutes",s.lunchDur,"number")}${sel("sportDay","Sports day",s.sportDay,days)}${field("sportStart","Sports start",s.sportStart,"time")}${field("sportDur","Sports minutes",s.sportDur,"number")}</div>${check("breakOn","Enable break",s.breakOn)}${check("lunchOn","Enable lunch",s.lunchOn)}${check("sportBlock","Block lessons during sports",s.sportBlock)}</div>
+<div class="card"><h3>1.7 Security / 1.8 License</h3><div class="grid">${field("newPin","New PIN (blank = keep)","")}${field("confirmPin","Confirm new PIN","")}${field("autoLogout","Auto logout minutes (0=off)",s.autoLogout,"number")}${field("licenseKey","License key",d.licenseKey)}</div>
+<p>Trial/license: <b>${licenseDays()} day(s) left</b> ${d.licenseExpiry?"Expiry: "+esc(d.licenseExpiry):""}</p></div>
+<button>Save Settings</button><button type="button" class="grey" onclick="render()">Cancel</button>
+<button type="button" class="red" onclick="resetSettings()">Restore Defaults</button></form>`}
+function resetSettings(){if(confirm("Restore default settings?")){let pin=d.school.pin;d.school={...blank.school,pin};log("Settings reset");save();render()}}
+function bindSettings(){let f=$("setForm");if(!f)return;f.oninput=()=>{let v=Object.fromEntries(new FormData(f));let p=$("preview");if(p)p.style.background=`linear-gradient(135deg,${v.primary},${v.secondary})`};
+$("logoFile").onchange=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{d.school.logo=r.result;save();render()};r.readAsDataURL(file)};
+f.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(f));if(v.newPin&&v.newPin!==v.confirmPin)return say("PINs do not match");["year","periods","duration","breakDur","lunchDur","sportDur","autoLogout"].forEach(k=>v[k]=+v[k]);["dark","saturday","breakOn","lunchOn","sportBlock"].forEach(k=>v[k]=!!f[k].checked);let key=v.licenseKey;delete v.newPin;delete v.confirmPin;delete v.licenseKey;Object.assign(d.school,v);if(f.newPin.value)d.school.pin=f.newPin.value;if(key&&key!==d.licenseKey){if(/^SPOT-\d{4}-[A-Z0-9]{4,}$/i.test(key)){d.licenseKey=key.toUpperCase();d.licenseExpiry=new Date(Date.now()+365*86400000).toISOString().slice(0,10);say("License activated for 1 year")}else return say("Invalid license key. Format SPOT-2026-XXXX")}log("Settings saved");save();render();say("Settings saved")}}function teacherLoad(tid){return d.lessons.filter(l=>l.teacherId===tid).length}
+function freePeriods(tid){return activeDays().length*slots().filter(s=>!s.break).length-teacherLoad(tid)}
+function nameOf(list,idv){let x=list.find(y=>y.id===idv);return x?x.name:"-"}
+function searchBox(){return `<input id="q" placeholder="Search..." value="${esc(search)}">`}
+function actions(kind,x){return admin?`<button onclick="editItem('${kind}','${x.id}')">Edit</button><button class="red" onclick="delItem('${kind}','${x.id}')">Delete</button>`:""}
+function editItem(kind,idv){editId=idv;render();window.scrollTo(0,0)}
+function delItem(kind,idv){if(confirm("Delete this record?")){d[kind]=d[kind].filter(x=>x.id!==idv);log("Deleted from "+kind);save();render()}}
+function teachers(){let list=d.teachers.filter(t=>(t.name+t.code).toLowerCase().includes(search.toLowerCase()));let e=d.teachers.find(t=>t.id===editId)||{};return head("Teachers","Load and free periods calculate automatically.")+searchBox()+(admin?`<form id="tForm" class="card"><h3>${e.id?"Edit":"Add"} Teacher</h3><div class="grid">${field("name","Full name",e.name||"")}${field("code","Code",e.code||"")}${field("phone","WhatsApp number",e.phone||"")}${field("maxLoad","Max load/week",e.maxLoad||25,"number")}</div><label>Bulk add (one per line or comma)</label><textarea name="bulk" placeholder="Mr Moyo, Miss Ncube"></textarea><button>Save Teacher</button></form>`:"")+table(["Teacher","Code","Load/week","Free periods","Max","Status","Action"],list.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.code)}</td><td>${teacherLoad(t.id)}</td><td>${freePeriods(t.id)}</td><td>${t.maxLoad}</td><td>${teacherLoad(t.id)>t.maxLoad?"⚠️ Overloaded":"OK"}</td><td>${actions("teachers",t)}</td></tr>`).join(""))}
+function classes(){let list=d.classes.filter(c=>(c.name+c.classTeacher+c.room).toLowerCase().includes(search.toLowerCase()));let e=d.classes.find(c=>c.id===editId)||{};return head("Classes","Class teacher, room and size.")+searchBox()+(admin?`<form id="cForm" class="card"><h3>${e.id?"Edit":"Add"} Class</h3><div class="grid">${field("name","Class e.g. Form 1A",e.name||"")}${field("classTeacher","Class teacher",e.classTeacher||"")}${field("room","Room",e.room||"")}${field("size","Learners",e.size||30,"number")}</div><label>Bulk add classes</label><textarea name="bulk" placeholder="Form 1A, Form 1B, Form 2A"></textarea><button>Save Class</button></form>`:"")+table(["Class","Class Teacher","Room","Learners","Lessons/week","Action"],list.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.classTeacher)}</td><td>${esc(c.room)}</td><td>${c.size}</td><td>${d.lessons.filter(l=>l.classId===c.id).length}</td><td>${actions("classes",c)}</td></tr>`).join(""))}
+function subjects(){let list=d.subjects.filter(s=>(s.name+s.code).toLowerCase().includes(search.toLowerCase()));let e=d.subjects.find(s=>s.id===editId)||{};return head("Subjects","Periods per week and type.")+searchBox()+(admin?`<form id="sForm" class="card"><h3>${e.id?"Edit":"Add"} Subject</h3><div class="grid">${field("name","Subject",e.name||"")}${field("code","Code",e.code||"")}${field("periods","Periods/week",e.periods||5,"number")}${sel("type","Type",e.type||"Theory",["Theory","Practical","Double"])}</div><label>Bulk add subjects</label><textarea name="bulk" placeholder="Mathematics, English, Science"></textarea><button>Save Subject</button></form>`:"")+table(["Subject","Code","Periods/week","Type","Action"],list.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${s.periods}</td><td>${esc(s.type)}</td><td>${actions("subjects",s)}</td></tr>`).join(""))}
+function bulkNames(txt){return txt.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)}
+function bindCrud(){let q=$("q");if(q)q.oninput=()=>{search=q.value;let pos=q.selectionStart;render();let n=$("q");n.focus();n.setSelectionRange(pos,pos)};
+let tf=$("tForm");if(tf)tf.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(tf));bulkNames(v.bulk).forEach(n=>d.teachers.push({id:id(),name:n,code:"",phone:"",maxLoad:25}));if(v.name){v.maxLoad=+v.maxLoad;delete v.bulk;if(editId)Object.assign(d.teachers.find(t=>t.id===editId),v);else d.teachers.push({id:id(),...v})}editId="";log("Teacher saved");save();render()};
+let cf=$("cForm");if(cf)cf.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(cf));bulkNames(v.bulk).forEach(n=>d.classes.push({id:id(),name:n,classTeacher:"",room:"",size:30}));if(v.name){v.size=+v.size;delete v.bulk;if(editId)Object.assign(d.classes.find(c=>c.id===editId),v);else d.classes.push({id:id(),...v})}editId="";log("Class saved");save();render()};
+let sf=$("sForm");if(sf)sf.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(sf));bulkNames(v.bulk).forEach(n=>d.subjects.push({id:id(),name:n,code:n.slice(0,3).toUpperCase(),periods:5,type:"Theory"}));if(v.name){v.periods=+v.periods;delete v.bulk;if(editId)Object.assign(d.subjects.find(s=>s.id===editId),v);else d.subjects.push({id:id(),...v})}editId="";log("Subject saved");save();render()}}let reliefDay="Monday",reliefSlot="";
+function opts(list,val){return list.map(x=>`<option value="${x.id}" ${x.id===val?"selected":""}>${esc(x.name)}</option>`).join("")}
+function overlap(a,b,c,e){return mins(a)<mins(e)&&mins(c)<mins(b)}
+function clash(v,ignore){return d.lessons.find(l=>l.id!==ignore&&l.day===v.day&&overlap(v.start,v.end,l.start,l.end)&&(l.teacherId===v.teacherId||l.classId===v.classId||(v.room&&l.room===v.room)))}
+function timetable(){let e=d.lessons.find(l=>l.id===editId)||{},sl=slots().filter(s=>!s.break);if(!reliefSlot&&sl[0])reliefSlot=sl[0].start;
+let rows=[...d.lessons].sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||a.start.localeCompare(b.start)).map(l=>`<tr><td>${l.day}</td><td>${l.start}-${l.end}</td><td>${esc(nameOf(d.classes,l.classId))}</td><td>${esc(nameOf(d.subjects,l.subjectId))}</td><td>${esc(nameOf(d.teachers,l.teacherId))}</td><td>${esc(l.room)}</td><td>${admin?`<button onclick="editItem('lessons','${l.id}')">Edit</button><button onclick="copyLesson('${l.id}')">Copy</button><button class="red" onclick="delItem('lessons','${l.id}')">Delete</button>`:""}</td></tr>`).join("");
+return head("Timetable","Double period, clash warning, copy lesson/week, free teacher finder.")+(admin?`<form id="lForm" class="card"><h3>${e.id?"Edit":"Add"} Lesson</h3><div class="grid">
+${sel("day","Day",e.day||"Monday",activeDays())}
+<div><label>Period</label><select name="slot">${sl.map(s=>`<option value="${s.start}|${s.end}" ${e.start===s.start?"selected":""}>${s.label} ${s.start}-${s.end}</option>`).join("")}</select></div>
+<div><label>Class</label><select name="classId">${opts(d.classes,e.classId)}</select></div>
+<div><label>Subject</label><select name="subjectId">${opts(d.subjects,e.subjectId)}</select></div>
+<div><label>Teacher</label><select name="teacherId">${opts(d.teachers,e.teacherId)}</select></div>
+${field("room","Room",e.room||"")}</div>${check("double","Double period (2 periods)",false)}
+<button>Save Lesson</button><button type="button" class="gold" onclick="copyWeek()">Copy Monday to Tue-Fri</button></form>`:"")+
+`<div class="card"><h3>Free Teacher Finder / Relief</h3><div class="grid">
+<div><label>Day</label><select id="rDay">${activeDays().map(x=>`<option ${x===reliefDay?"selected":""}>${x}</option>`).join("")}</select></div>
+<div><label>Period</label><select id="rSlot">${sl.map(s=>`<option value="${s.start}|${s.end}" ${s.start===reliefSlot?"selected":""}>${s.label} ${s.start}-${s.end}</option>`).join("")}</select></div></div>
+<button onclick="findFree()">Find Free Teachers</button><div id="freeOut"></div></div>`+
+table(["Day","Time","Class","Subject","Teacher","Room","Action"],rows)}
+function copyLesson(idv){let l=d.lessons.find(x=>x.id===idv),day=prompt("Copy to which day?",l.day);if(!day||!activeDays().includes(day))return say("Enter Monday, Tuesday...");let v={...l,id:id(),day};if(clash(v))return say("Clash on "+day);d.lessons.push(v);log("Lesson copied");save();render()}
+function copyWeek(){if(!confirm("Copy Monday lessons to Tue-Fri where no clash?"))return;let mon=d.lessons.filter(l=>l.day==="Monday"),added=0;activeDays().slice(1).forEach(day=>mon.forEach(l=>{let v={...l,id:id(),day};if(!clash(v)){d.lessons.push(v);added++}}));log("Week copied");save();render();say(added+" lessons copied")}
+function findFree(){reliefDay=$("rDay").value;let[a,b]=$("rSlot").value.split("|");reliefSlot=a;let busy=new Set(d.lessons.filter(l=>l.day===reliefDay&&overlap(a,b,l.start,l.end)).map(l=>l.teacherId));let free=d.teachers.filter(t=>!busy.has(t.id));$("freeOut").innerHTML=free.length?free.map(t=>`<p>✅ <b>${esc(t.name)}</b> Load ${teacherLoad(t.id)}/${t.maxLoad} <button onclick="shareText('Relief','Relief duty: ${esc(t.name)}, ${reliefDay} ${a}-${b}')">Share</button></p>`).join(""):"<p>No free teacher.</p>"}
+function bindTimetable(){let f=$("lForm");if(!f)return;f.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(f)),sl=slots().filter(s=>!s.break),i=sl.findIndex(s=>s.start===v.slot.split("|")[0]);let parts=v.double&&sl[i+1]?[sl[i],sl[i+1]]:[sl[i]];delete v.slot;delete v.double;
+for(let p of parts){let lesson={...v,start:p.start,end:p.end};let s=d.school;if(s.sportBlock&&lesson.day===s.sportDay&&overlap(lesson.start,lesson.end,s.sportStart,time(mins(s.sportStart)+ +s.sportDur)))return say("Blocked: Sports time");let c=clash(lesson,editId);if(c)return say("Clash: "+nameOf(d.teachers,c.teacherId)+" / "+nameOf(d.classes,c.classId)+" "+c.start+"-"+c.end)}
+parts.forEach((p,j)=>{let lesson={...v,start:p.start,end:p.end};if(editId&&j===0)Object.assign(d.lessons.find(l=>l.id===editId),lesson);else d.lessons.push({id:id(),...lesson})});editId="";log("Lesson saved");save();render()}}let masterType="class",masterId="";
+function masterGrid(){let sl=slots();let html=`<div class="tablewrap"><table><thead><tr><th>Day</th>${sl.map(s=>`<th>${s.label}<br>${s.start}-${s.end}</th>`).join("")}</tr></thead><tbody>`;
+activeDays().forEach(day=>{html+=`<tr><td><b>${day}</b></td>`+sl.map(s=>{if(s.break)return `<td style="background:#fff3cd"><b>${s.label}</b></td>`;let ls=d.lessons.filter(l=>l.day===day&&l.start===s.start&&(masterType==="all"||(masterType==="class"?l.classId===masterId:l.teacherId===masterId)));return `<td>${ls.map(l=>`<b>${esc(nameOf(d.subjects,l.subjectId))}</b><br>${esc(nameOf(d.classes,l.classId))}<br>${esc(nameOf(d.teachers,l.teacherId))}<br>${esc(l.room)}`).join("<hr>")}</td>`}).join("")+"</tr>"});return html+"</tbody></table></div>"}
+function masterTitle(){return masterType==="all"?"Master Timetable":(masterType==="class"?"Class Timetable: "+nameOf(d.classes,masterId):"Teacher Timetable: "+nameOf(d.teachers,masterId))}
+function masterText(){let t=d.school.name+"\n"+masterTitle()+"\n";activeDays().forEach(day=>{t+="\n"+day+"\n";d.lessons.filter(l=>l.day===day&&(masterType==="all"||(masterType==="class"?l.classId===masterId:l.teacherId===masterId))).sort((a,b)=>a.start.localeCompare(b.start)).forEach(l=>t+=`${l.start}-${l.end} ${nameOf(d.subjects,l.subjectId)} ${nameOf(d.classes,l.classId)} ${nameOf(d.teachers,l.teacherId)} ${l.room}\n`)});return t}
+function master(){if(!masterId)masterId=(masterType==="class"?d.classes[0]?.id:d.teachers[0]?.id)||"";let list=masterType==="class"?d.classes:d.teachers;
+return head("Master Timetable","A3 landscape wall print, Word, Whatsfunction examRows(){return [...d.exams].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(x=>{let left=(+x.candidates||0)-(+x.capacity||0);return `<tr><td>${esc(x.date)}</td><td>${esc(x.start)}-${esc(x.end)}</td><td>${esc(x.className)}</td><td>${esc(x.subject)} ${esc(x.paper)}</td><td>${esc(x.room)}</td><td>${x.candidates}/${x.capacity} ${left>0?"⚠️ "+left+" unseated":"✅"}</td><td>${esc(x.invigilators)}</td><td>${esc(x.supervisor)}</td><td>${admin?`<button onclick="editItem('exams','${x.id}')">Edit</button><button class="red" onclick="delItem('exams','${x.id}')">Delete</button>`:""}</td></tr>`}).join("")}
+function examTable(){return table(["Date","Time","Class","Subject","Room","Candidates/Capacity","Invigilators","Supervisor","Action"],examRows())}
+function examText(){return d.school.name+"\nExamination Duty List\n"+d.exams.map(x=>`${x.date} ${x.start}-${x.end} ${x.className} ${x.subject} ${x.paper} Room:${x.room} Candidates:${x.candidates}/${x.capacity} Invigilators:${x.invigilators} Supervisor:${x.supervisor}`).join("\n")}
+function exams(){let e=d.exams.find(x=>x.id===editId)||{};return head("Examinations","Duty list, candidates per room, seating allocation.")+(admin?`<form id="eForm" class="card"><h3>${e.id?"Edit":"Add"} Examination</h3><div class="grid">
+${field("date","Date",e.date||new Date().toISOString().slice(0,10),"date")}${field("start","Start",e.start||"09:00","time")}${field("end","End",e.end||"11:00","time")}
+${field("className","Class",e.className||"")}${field("subject","Subject",e.subject||"")}${field("paper","Paper",e.paper||"Paper 1")}
+${field("room","Room / Hall",e.room||"")}${field("capacity","Room capacity",e.capacity||60,"number")}${field("candidates","Candidates",e.candidates||30,"number")}
+${field("invigilators","Invigilators",e.invigilators||"")}${field("supervisor","Supervisor",e.supervisor||"")}</div>
+<button>Save Examination</button></form>`:"")+`<div class="card noprint">
+<button onclick="window.print()">Print Duty List / PDF</button>
+<button class="gold" onclick="word('exam-duty','Examination Duty List',examTable())">Download Word</button>
+<button onclick="shareText('Examination Duty',examText())">Share</button>
+<button onclick="window.open('https://wa.me/?text='+encodeURIComponent(examText()))">WhatsApp</button></div>
+${printHead("Examination Duty List")}${examTable()}
+<div class="card"><h3>Seating / Room Allocation</h3>${d.exams.map(x=>`<p><b>${esc(x.room)}</b>: ${x.candidates} candidates, capacity ${x.capacity}, ${+x.candidates>+x.capacity?"⚠️ Need another room for "+(x.candidates-x.capacity):"✅ Seats enough, "+(x.capacity-x.candidates)+" empty"}</p>`).join("")||"No exams yet."}</div>`}
+function bindExams(){let f=$("eForm");if(!f)return;f.onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(f));v.capacity=+v.capacity;v.candidates=+v.candidates;
+let clashExam=d.exams.find(x=>x.id!==editId&&x.date===v.date&&overlap(v.start,v.end,x.start,x.end)&&(x.room===v.room||x.className===v.className));if(clashExam&&!confirm("Warning: room/class clash with "+clashExam.subject+". Save anyway?"))return;
+if(editId)Object.assign(d.exams.find(x=>x.id===editId),v);else d.exams.push({id:id(),...v});editId="";log("Examination saved");save();render();if(v.candidates>v.capacity)say("Warning: "+(v.candidates-v.capacity)+" candidates unseated")}}function dutyRows(){return [...d.duties].sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)).map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.duty)}</td><td>${esc(x.person)}</td><td>${esc(x.location)}</td><td>${admin?`<button onclick="editItem('duties','${x.id}')">Edit</button><button class="red" onclick="delItem('duties','${x.id}')">Delete</button>`:""}</td></tr>`).join("")}
+function dutyTable(){return table(["Day","Duty","Person","Location","Action"],dutyRows())}
+function dutyText(){return d.school.name+"\nDuty Roster\n"+d.duties.map(x=>`${x.day} ${x.duty}: ${x.person} (${x.location})`).join("\n")}
+function duties(){let e=d.duties.find(x=>x.id===editId)||{};return head("Duty Rosters","Assembly, break, lunch, gate and sports.")+(admin?`<form id="dForm" class="card"><h3>${e.id?"Edit":"Add"} Duty</h3><div class="grid">
+${sel("day","Day",e.day||"Monday",activeDays())}${sel("duty","Duty",e.duty||"Assembly",["Assembly","Break","Lunch","Gate","Sports","Library","Other"])}
+${field("person","Person / Teacher",e.person||"")}${field("location","Location",e.location||"")}</div><button>Save Duty</button></form>`:"")+
+`<div class="card noprint"><button onclick="window.print()">Print / PDF</button>
+<button class="gold" onclick="word('duty-roster','Duty Roster',dutyTable())">Download Word</button>
+<button onclick="shareText('Duty Roster',dutyText())">Share</button>
+<button onclick="window.open('https://wa.me/?text='+encodeURIComponent(dutyText()))">WhatsApp</button></div>
+${printHead("Duty Roster")}${dutyTable()}`}
+function dataPage(){return head("Data & Backup","Backup, restore/sync phones, demo and history.")+`<div class="card"><p><b>${backupText()}</b></p>
+<button onclick="backup()">Download Backup</button>
+<button class="gold" onclick="shareBackup()">Share Backup</button>
+<label>Restore / Sync from another phone</label><input id="restoreFile" type="file" accept=".json,application/json">
+<button onclick="enterDemo()">Sample Demo Data</button>
+${d.demo?`<button class="red" onclick="exitDemo()">Exit Demo</button>`:""}
+</div><div class="card"><h3>History</h3>${d.history.map(h=>`<p>${esc(h.time)} - ${esc(h.action)}</p>`).join("")||"No history yet."}</div>`}
+function backup(){d.lastBackup=new Date().toISOString();log("Backup)
