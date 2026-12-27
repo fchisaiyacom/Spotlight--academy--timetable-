@@ -1,4 +1,4 @@
-(()=>{"use strict";
+(()=>{"use strict";})();
 const KEY="spotlightAcademyV1",days=["Monday","Tuesday","Wednesday","Thursday","Friday"];
 const blank={school:{name:"Spotlight Academy",motto:"Strive for excellence",logo:"",pin:"1234",primary:"#102a56",gold:"#d5a63a",start:"08:00",end:"15:00",period:40,breakTime:"10:00",breakMins:20,lunch:"12:00",lunchMins:40,sport:"Friday"},teachers:[],classes:[],subjects:[],lessons:[],exams:[],duties:[],history:[],demo:false,lastBackup:"",trialStart:"",licenseKey:"",licenseExpiry:"",lastSync:""};
 let d=load(),admin=false,page="Dashboard";
