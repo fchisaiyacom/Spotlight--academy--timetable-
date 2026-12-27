@@ -1,367 +1,102 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spotlight Academy Timetable System</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#243044}
-header{background:#12345a;color:white;padding:22px 16px}
-header h2{margin:0 0 7px}
-header p{margin:0;color:#d8e7f5}
-nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #ddd}
-nav button{border:0;background:white;padding:15px 13px;white-space:nowrap;font-weight:bold;color:#234}
-nav button.active{color:#087b50;border-bottom:3px solid #087b50}
-main{padding:15px;max-width:1100px;margin:auto}
-.panel{background:white;padding:17px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 7px #00000010}
-h3{color:#12345a;margin-top:0}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd4df;border-radius:7px;font-size:15px;background:white}
-button.action{background:#087b50;color:white;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;margin:4px;cursor:pointer}
-button.danger{background:#b52e36}
-button.secondary{background:#e7edf4;color:#12345a}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.stat{background:#e9f3ef;padding:18px;border-radius:10px}
-.stat strong{display:block;font-size:28px;color:#087b50}
-.item{padding:12px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.small{font-size:13px;color:#657286}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border:1px solid #d5dce5;padding:9px;text-align:left}
-th{background:#eaf0f6}
-.tablewrap{overflow-x:auto}
-.page{display:none}
-.page.show{display:block}
-footer{text-align:center;padding:20px;color:#718096;font-size:12px}
-@media print{
-nav,.no-print,header p{display:none!important}
-body{background:white}
-main{max-width:none;padding:0}
-.panel{box-shadow:none}
-.page{display:none!important}
-.page.show{display:block!important}
-}
-</style>
-</head>
-<body>
-
-<header>
-<h2>SPOTLIGHT ACADEMY</h2>
-<p>Digital School Timetable Management System</p>
-</header>
-
-<nav class="no-print">
-<button class="active" onclick="showPage('home',this)">Dashboard</button>
-<button onclick="showPage('teachers',this)">Teachers</button>
-<button onclick="showPage('classes',this)">Classes</button>
-<button onclick="showPage('subjects',this)">Subjects</button>
-<button onclick="showPage('lessons',this)">Timetable</button>
-<button onclick="showPage('exams',this)">Examinations</button>
-</nav>
-
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Academy Timetable</title><meta name="theme-color" content="#123c69"><style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#eef3f8;color:#17212b}header{background:#123c69;color:#fff;padding:16px;text-align:center}header img{max-height:80px}nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#fff;position:sticky;top:0}button{background:#123c69;color:#fff;border:0;padding:10px 13px;border-radius:8px;cursor:pointer}.red{background:#b42318}.green{background:#16803c}.grey{background:#667085}main{padding:12px;max-width:1200px;margin:auto}.card{background:#fff;padding:14px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #0002}input,select,textarea{width:100%;padding:10px;margin:5px 0 10px;border:1px solid #bbb;border-radius:8px}label{font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{background:#dbeafe}.hide{display:none}.row{display:flex;gap:7px;flex-wrap:wrap}.small{padding:6px 9px}@media print{nav,.noprint{display:none}body{background:#fff}main{max-width:none}.card{box-shadow:none}}
+</style></head><body>
+<header><img id="logoImg" class="hide"><h1 id="schoolName">Spotlight Academy</h1><div id="motto"></div><div id="schoolMeta"></div></header>
+<nav class="noprint"><button onclick="show('dash')">Dashboard</button><button onclick="show('settings')">Settings</button><button onclick="show('manage')">Teachers/Classes</button><button onclick="show('lessons')">Timetable</button><button onclick="show('master')">Master</button><button onclick="show('exams')">Examination</button><button onclick="show('data')">Data</button></nav>
 <main>
+<section id="dash"><div class="card"><h2>Dashboard</h2><div id="stats"></div><input id="search" placeholder="Search teacher, class, subject..." oninput="render()"><div id="searchOut"></div></div></section>
 
-<section id="home" class="page show">
-<div class="panel">
-<h3>Welcome to Spotlight Academy</h3>
-<p>Manage teachers, classes, subjects and school timetables in one place.</p>
-</div>
-<div class="grid">
-<div class="stat">Teachers<strong id="teacherCount">0</strong></div>
-<div class="stat">Classes<strong id="classCount">0</strong></div>
-<div class="stat">Subjects<strong id="subjectCount">0</strong></div>
-<div class="stat">Lessons<strong id="lessonCount">0</strong></div>
-</div>
-<div class="panel">
-<h3>Quick Guide</h3>
-<p>1. Register your teachers.</p>
-<p>2. Add your classes.</p>
-<p>3. Register the subjects.</p>
-<p>4. Create the timetable by assigning lessons to days and periods.</p>
-<p>5. Check for timetable clashes and print your timetable.</p>
-</div>
-</section>
+<section id="settings" class="hide"><div class="card"><h2>Settings</h2><div class="grid">
+<div><label>School name</label><input id="s_name"></div><div><label>Motto</label><input id="s_motto"></div>
+<div><label>Address</label><input id="s_address"></div><div><label>Contact</label><input id="s_contact"></div>
+<div><label>Academic year</label><input id="s_year"></div><div><label>Term</label><select id="s_term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></div>
+<div><label>Start time</label><input type="time" id="s_start"></div><div><label>Period minutes</label><input type="number" id="s_period"></div>
+<div><label>Number periods</label><input type="number" id="s_periods"></div><div><label>Break time</label><input type="time" id="s_break"></div>
+<div><label>Break minutes</label><input type="number" id="s_breakM"></div><div><label>Lunch time</label><input type="time" id="s_lunch"></div>
+<div><label>Lunch minutes</label><input type="number" id="s_lunchM"></div><div><label>Assembly time</label><input type="time" id="s_assembly"></div>
+<div><label>Sport day</label><select id="s_sport"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></div>
+<div><label>School days</label><input id="s_days" placeholder="Monday,Tuesday,Wednesday,Thursday,Friday"></div>
+<div><label>Holidays / weekends note</label><input id="s_holidays"></div>
+<div><label>Logo</label><input type="file" accept="image/*" onchange="logo(event)"></div></div>
+<div class="row"><button class="green" onclick="saveSettings()">Save Settings</button><button class="red" onclick="db.settings.logo='';save();render()">Remove Logo</button></div></div></section>
 
-<section id="teachers" class="page">
-<div class="panel">
-<h3>Teacher Registration</h3>
-<label>Teacher's name</label>
-<input id="teacherName" placeholder="e.g. Mr Chisaiya">
-<label>Teacher's initials or code (optional)</label>
-<input id="teacherCode" placeholder="e.g. MC">
-<button class="action" onclick="addTeacher()">Add Teacher</button>
-</div>
-<div class="panel">
-<h3>Registered Teachers</h3>
-<div id="teacherList"></div>
-</div>
-</section>
+<section id="manage" class="hide">
+<div class="card"><h2>Add Teacher / Class / Subject / Room</h2><select id="m_type"><option value="teachers">Teacher</option><option value="classes">Class</option><option value="subjects">Subject</option><option value="rooms">Room</option></select><input id="m_name" placeholder="Name e.g. Mr Moyo / Form 1A / Maths"><input id="m_extra" placeholder="Extra: class teacher, subjects taught, etc."><button class="green" onclick="addItem()">Add</button></div>
+<div id="lists"></div></section>
 
-<section id="classes" class="page">
-<div class="panel">
-<h3>Class Registration</h3>
-<label>Class name</label>
-<input id="className" placeholder="e.g. Form 1A">
-<button class="action" onclick="addClass()">Add Class</button>
-</div>
-<div class="panel">
-<h3>Registered Classes</h3>
-<div id="classList"></div>
-</div>
-</section>
+<section id="lessons" class="hide"><div class="card"><h2>Create Lesson</h2><input type="hidden" id="l_id"><div class="grid">
+<div><label>Day</label><select id="l_day"></select></div><div><label>Period</label><input type="number" id="l_period" value="1" min="1"></div>
+<div><label>Class</label><select id="l_class"></select></div><div><label>Subject</label><select id="l_subject"></select></div>
+<div><label>Teacher</label><select id="l_teacher"></select></div><div><label>Room</label><select id="l_room"></select></div></div>
+<button class="green" onclick="saveLesson()">Save Lesson</button></div><div class="card"><h2>Lessons</h2><div id="lessonTable"></div></div></section>
 
-<section id="subjects" class="page">
-<div class="panel">
-<h3>Subject Registration</h3>
-<label>Subject name</label>
-<input id="subjectName" placeholder="e.g. Mathematics">
-<button class="action" onclick="addSubject()">Add Subject</button>
-</div>
-<div class="panel">
-<h3>Registered Subjects</h3>
-<div id="subjectList"></div>
-</div>
-</section>
+<section id="master" class="hide"><div class="card"><h2>Master / Class / Teacher / Daily Timetable</h2><div class="grid">
+<div><label>View</label><select id="v_type" onchange="render()"><option value="master">Master / Wall</option><option value="class">Class</option><option value="teacher">Teacher</option><option value="daily">Daily</option></select></div>
+<div><label>Class</label><select id="v_class" onchange="render()"></select></div>
+<div><label>Teacher</label><select id="v_teacher" onchange="render()"></select></div>
+<div><label>Day</label><select id="v_day" onchange="render()"></select></div></div>
+<div class="row noprint"><button onclick="window.print()">Print / PDF</button><button class="green" onclick="shareWA()">Share WhatsApp</button></div><br><div id="masterOut"></div></div></section>
 
-<section id="lessons" class="page">
-<div class="panel">
-<h3>Create Timetable</h3>
-<label>Day</label>
-<select id="day">
-<option>Monday</option><option>Tuesday</option>
-<option>Wednesday</option><option>Thursday</option>
-<option>Friday</option>
-</select>
-<label>Period</label>
-<select id="period">
-<option>08:00 - 08:40</option>
-<option>08:40 - 09:20</option>
-<option>09:20 - 10:00</option>
-<option>10:00 - 10:40</option>
-<option>10:40 - 11:20</option>
-<option>11:20 - 12:00</option>
-<option>12:00 - 12:40</option>
-<option>12:40 - 13:20</option>
-<option>13:20 - 14:00</option>
-</select>
-<label>Class</label>
-<select id="lessonClass"></select>
-<label>Subject</label>
-<select id="lessonSubject"></select>
-<label>Teacher</label>
-<select id="lessonTeacher"></select>
-<button class="action" onclick="addLesson()">Add Lesson</button>
-</div>
-<div class="panel">
-<h3>School Timetable</h3>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th><th class="no-print">Action</th></tr></thead>
-<tbody id="lessonList"></tbody>
-</table>
-</div>
-<button class="action no-print" onclick="window.print()">Print Timetable</button>
-</div>
-</section>
+<section id="exams" class="hide"><div class="card"><h2>Examination</h2><input type="hidden" id="e_id"><div class="grid">
+<div><label>Exam name</label><input id="e_name" placeholder="Mid-Term Exams"></div><div><label>Date</label><input type="date" id="e_date"></div>
+<div><label>Class</label><select id="e_class"></select></div><div><label>Subject</label><select id="e_subject"></select></div>
+<div><label>Paper</label><input id="e_paper" placeholder="Paper 1 / Practical"></div><div><label>Start</label><input type="time" id="e_start"></div>
+<div><label>Finish</label><input type="time" id="e_finish"></div><div><label>Invigilator</label><select id="e_inv"></select></div>
+<div><label>Supervisor</label><input id="e_sup"></div><div><label>Venue</label><select id="e_room"></select></div>
+<div><label>Candidates / learners</label><input id="e_cand"></div><div><label>Special arrangements</label><input id="e_special"></div></div>
+<button class="green" onclick="saveExam()">Save Exam</button> <button onclick="window.print()">Print Exams</button></div>
+<div class="card"><h2>Exam Timetable</h2><div id="examTable"></div></div></section>
 
-<section id="exams" class="page">
-<div class="panel">
-<h3>Examination Timetable</h3>
-<label>Examination date</label>
-<input type="date" id="examDate">
-<label>Session</label>
-<select id="examSession">
-<option>Morning</option><option>Afternoon</option>
-</select>
-<label>Class</label>
-<select id="examClass"></select>
-<label>Subject</label>
-<select id="examSubject"></select>
-<label>Paper</label>
-<input id="examPaper" placeholder="e.g. Mathematics Paper 2">
-<label>Duration</label>
-<input id="examDuration" placeholder="e.g. 2 hours">
-<button class="action" onclick="addExam()">Add Examination</button>
-</div>
-<div class="panel">
-<h3>Examination Schedule</h3>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Date</th><th>Session</th><th>Class</th><th>Subject</th><th>Paper</th><th>Duration</th><th class="no-print">Action</th></tr></thead>
-<tbody id="examList"></tbody>
-</table>
-</div>
-<button class="action no-print" onclick="window.print()">Print Examination Timetable</button>
-</div>
-</section>
-
+<section id="data" class="hide"><div class="card"><h2>Data</h2><p>Auto-saves on this phone/browser.</p><div class="row">
+<button class="green" onclick="backup()">Download Backup</button><button onclick="exportCSV()">Export Excel CSV</button>
+<button class="green" onclick="shareWA()">Share App WhatsApp</button><button onclick="installApp()">Install App</button></div>
+<label>Restore backup</label><input type="file" accept=".json" onchange="restore(event)"><div id="history"></div></div></section>
 </main>
-
-<footer>Spotlight Academy | Digital Timetable Management System</footer>
-
 <script>
-const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
-const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
-
-let teachers=getData("sa_teachers");
-let classes=getData("sa_classes");
-let subjects=getData("sa_subjects");
-let lessons=getData("sa_lessons");
-let exams=getData("sa_exams");
-
-function showPage(id,btn){
-document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));
-document.getElementById(id).classList.add("show");
-document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
-btn.classList.add("active");
-refresh();
-}
-
-function addTeacher(){
-let name=document.getElementById("teacherName").value.trim();
-let code=document.getElementById("teacherCode").value.trim();
-if(!name)return alert("Enter the teacher's name.");
-teachers.push({name,code});
-saveData("sa_teachers",teachers);
-document.getElementById("teacherName").value="";
-document.getElementById("teacherCode").value="";
-refresh();
-}
-
-function addClass(){
-let name=document.getElementById("className").value.trim();
-if(!name)return alert("Enter a class name.");
-classes.push(name);
-saveData("sa_classes",classes);
-document.getElementById("className").value="";
-refresh();
-}
-
-function addSubject(){
-let name=document.getElementById("subjectName").value.trim();
-if(!name)return alert("Enter a subject.");
-subjects.push(name);
-saveData("sa_subjects",subjects);
-document.getElementById("subjectName").value="";
-refresh();
-}
-
-function removeItem(type,index){
-if(!confirm("Are you sure you want to delete this item?"))return;
-if(type==="teacher"){teachers.splice(index,1);saveData("sa_teachers",teachers);}
-if(type==="class"){classes.splice(index,1);saveData("sa_classes",classes);}
-if(type==="subject"){subjects.splice(index,1);saveData("sa_subjects",subjects);}
-if(type==="lesson"){lessons.splice(index,1);saveData("sa_lessons",lessons);}
-if(type==="exam"){exams.splice(index,1);saveData("sa_exams",exams);}
-refresh();
-}
-
-function fillSelect(id,items,placeholder){
-let el=document.getElementById(id);
-let old=el.value;
-el.innerHTML="";
-let first=document.createElement("option");
-first.value="";first.textContent=placeholder;
-el.appendChild(first);
-items.forEach(item=>{
-let o=document.createElement("option");
-o.value=typeof item==="string"?item:item.name;
-o.textContent=typeof item==="string"?item:item.name;
-el.appendChild(o);
-});
-if(items.some(x=>(typeof x==="string"?x:x.name)===old))el.value=old;
-}
-
-function addLesson(){
-let day=document.getElementById("day").value;
-let period=document.getElementById("period").value;
-let cls=document.getElementById("lessonClass").value;
-let subject=document.getElementById("lessonSubject").value;
-let teacher=document.getElementById("lessonTeacher").value;
-if(!cls||!subject||!teacher)return alert("Please register and select a class, subject and teacher.");
-let clash=lessons.some(l=>l.day===day&&l.period===period&&(l.cls===cls||l.teacher===teacher));
-if(clash)return alert("Timetable clash! This class or teacher already has a lesson at this time.");
-lessons.push({day,period,cls,subject,teacher});
-saveData("sa_lessons",lessons);
-refresh();
-alert("Lesson added successfully.");
-}
-
-function addExam(){
-let date=document.getElementById("examDate").value;
-let session=document.getElementById("examSession").value;
-let cls=document.getElementById("examClass").value;
-let subject=document.getElementById("examSubject").value;
-let paper=document.getElementById("examPaper").value.trim();
-let duration=document.getElementById("examDuration").value.trim();
-if(!date||!cls||!subject||!paper||!duration)return alert("Complete all examination details.");
-let clash=exams.some(e=>e.date===date&&e.session===session&&e.cls===cls);
-if(clash)return alert("This class already has an examination in that session.");
-exams.push({date,session,cls,subject,paper,duration});
-saveData("sa_exams",exams);
-document.getElementById("examPaper").value="";
-document.getElementById("examDuration").value="";
-refresh();
-alert("Examination added successfully.");
-}
-
-function showItems(id,items,type,display){
-let el=document.getElementById(id);
-el.innerHTML="";
-if(!items.length){el.textContent="No records added yet.";return;}
-items.forEach((item,i)=>{
-let row=document.createElement("div");
-row.className="item";
-let label=document.createElement("span");
-label.textContent=display(item);
-let btn=document.createElement("button");
-btn.className="action danger";
-btn.textContent="Delete";
-btn.onclick=()=>removeItem(type,i);
-row.append(label,btn);el.appendChild(row);
-});
-}
-
-function refresh(){
-document.getElementById("teacherCount").textContent=teachers.length;
-document.getElementById("classCount").textContent=classes.length;
-document.getElementById("subjectCount").textContent=subjects.length;
-document.getElementById("lessonCount").textContent=lessons.length;
-
-showItems("teacherList",teachers,"teacher",t=>t.name+(t.code?" ("+t.code+")":""));
-showItems("classList",classes,"class",x=>x);
-showItems("subjectList",subjects,"subject",x=>x);
-
-fillSelect("lessonClass",classes,"Select class");
-fillSelect("lessonSubject",subjects,"Select subject");
-fillSelect("lessonTeacher",teachers,"Select teacher");
-fillSelect("examClass",classes,"Select class");
-fillSelect("examSubject",subjects,"Select subject");
-
-let ll=document.getElementById("lessonList");
-ll.innerHTML="";
-lessons.forEach((l,i)=>{
-let r=ll.insertRow();
-[l.day,l.period,l.cls,l.subject,l.teacher].forEach(v=>r.insertCell().textContent=v);
-let c=r.insertCell();
-let b=document.createElement("button");
-b.className="action danger no-print";b.textContent="Delete";
-b.onclick=()=>removeItem("lesson",i);c.appendChild(b);
-});
-
-let ee=document.getElementById("examList");
-ee.innerHTML="";
-exams.forEach((e,i)=>{
-let r=ee.insertRow();
-[e.date,e.session,e.cls,e.subject,e.paper,e.duration].forEach(v=>r.insertCell().textContent=v);
-let c=r.insertCell();
-let b=document.createElement("button");
-b.className="action danger no-print";b.textContent="Delete";
-b.onclick=()=>removeItem("exam",i);c.appendChild(b);
-});
-}
-
-refresh();
-</script>
-</body>
-</html>
+let def={settings:{name:"Spotlight Academy",motto:"",address:"",contact:"",year:new Date().getFullYear(),term:"Term 1",start:"07:30",period:40,periods:8,break:"10:00",breakM:20,lunch:"13:00",lunchM:60,assembly:"07:30",sport:"Wednesday",days:"Monday,Tuesday,Wednesday,Thursday,Friday",holidays:"",logo:""},teachers:[],classes:[],subjects:[],rooms:[],lessons:[],exams:[],history:[]};
+let db=JSON.parse(localStorage.getItem("spotlight")||"null")||def;
+const $=id=>document.getElementById(id), esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(msg){db.history.unshift(new Date().toLocaleString()+" "+(msg||"Saved"));db.history=db.history.slice(0,30);localStorage.setItem("spotlight",JSON.stringify(db));render()}
+function show(id){document.querySelectorAll("main section").forEach(x=>x.classList.add("hide"));$(id).classList.remove("hide");render()}
+function days(){return db.settings.days.split(",").map(x=>x.trim()).filter(Boolean)}
+function opts(id,arr){let e=$(id),v=e.value;e.innerHTML=arr.map(x=>`<option>${esc(x.name||x)}</option>`).join("");if(v)e.value=v}
+function timeFor(p){let [h,m]=db.settings.start.split(":").map(Number),t=h*60+m+(p-1)*(+db.settings.period);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")}
+function render(){let s=db.settings;$("schoolName").textContent=s.name;$("motto").textContent=s.motto;$("schoolMeta").textContent=[s.address,s.contact,s.year,s.term].filter(Boolean).join(" | ");
+$("logoImg").src=s.logo||"";$("logoImg").classList.toggle("hide",!s.logo);
+["name","motto","address","contact","year","term","start","period","periods","break","breakM","lunch","lunchM","assembly","sport","days","holidays"].forEach(k=>{if(document.activeElement!==$("s_"+k))$("s_"+k).value=s[k]||""});
+opts("l_day",days());opts("v_day",days());["l_class","v_class","e_class"].forEach(i=>opts(i,db.classes));["l_subject","e_subject"].forEach(i=>opts(i,db.subjects));["l_teacher","v_teacher","e_inv"].forEach(i=>opts(i,db.teachers));["l_room","e_room"].forEach(i=>opts(i,db.rooms));
+$("stats").innerHTML=`Teachers: <b>${db.teachers.length}</b> | Classes: <b>${db.classes.length}</b> | Subjects: <b>${db.subjects.length}</b> | Lessons: <b>${db.lessons.length}</b> | Exams: <b>${db.exams.length}</b><br>Break ${s.break} (${s.breakM}m) | Lunch ${s.lunch} (${s.lunchM}m) | Assembly ${s.assembly} | Sport ${s.sport}`;
+let q=($("search").value||"").toLowerCase();$("searchOut").innerHTML=q?db.lessons.filter(l=>JSON.stringify(l).toLowerCase().includes(q)).map(l=>`<p>${l.day} P${l.period} ${timeFor(l.period)} - ${esc(l.cls)} ${esc(l.subject)} ${esc(l.teacher)}</p>`).join(""):"";
+$("lists").innerHTML=["teachers","classes","subjects","rooms"].map(t=>`<div class="card"><h3>${t}</h3>`+db[t].map((x,i)=>`<p>${esc(x.name)} ${esc(x.extra)} <button class="small red" onclick="delItem('${t}',${i})">Delete</button></p>`).join("")+"</div>").join("");
+$("lessonTable").innerHTML=table(["Day","Time","Class","Subject","Teacher","Room",""],db.lessons.map((l,i)=>[l.day,"P"+l.period+" "+timeFor(l.period),l.cls,l.subject,l.teacher,l.room,`<button class="small" onclick="editLesson(${i})">Edit</button> <button class="small red" onclick="del('lessons',${i})">Delete</button>`]));
+let v=$("v_type").value,list=db.lessons.filter(l=>v=="master"||(v=="class"&&l.cls==$("v_class").value)||(v=="teacher"&&l.teacher==$("v_teacher").value)||(v=="daily"&&l.day==$("v_day").value));
+$("masterOut").innerHTML="<h3>"+esc(s.name)+" - "+v.toUpperCase()+" TIMETABLE</h3>"+table(["Day","Period/Time","Class","Subject","Teacher","Room"],list.sort((a,b)=>days().indexOf(a.day)-days().indexOf(b.day)||a.period-b.period).map(l=>[l.day,"P"+l.period+" "+timeFor(l.period),l.cls,l.subject,l.teacher,l.room]));
+$("examTable").innerHTML=table(["Date","Class","Subject/Paper","Time","Duration","Invigilator","Supervisor","Venue","Candidates",""],db.exams.map((e,i)=>[e.date,e.cls,e.subject+" "+e.paper,e.start+"-"+e.finish,dur(e),e.inv,e.sup,e.room,e.cand,`<button class="small" onclick="editExam(${i})">Edit</button> <button class="small red" onclick="del('exams',${i})">Delete</button>`]));
+$("history").innerHTML="<h3>Activity History</h3>"+db.history.map(esc).join("<br>")}
+function table(h,rows){return "<div style='overflow:auto'><table><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(x=>"<td>"+(String(x).includes("<button")?x:esc(x))+"</td>").join("")+"</tr>").join("")+"</table></div>"}
+function saveSettings(){["name","motto","address","contact","year","term","start","period","periods","break","breakM","lunch","lunchM","assembly","sport","days","holidays"].forEach(k=>db.settings[k]=$("s_"+k).value);save("Settings changed");alert("Saved")}
+function logo(e){let r=new FileReader();r.onload=()=>{db.settings.logo=r.result;save("Logo changed")};r.readAsDataURL(e.target.files[0])}
+function addItem(){if(!$("m_name").value)return alert("Enter name");db[$("m_type").value].push({name:$("m_name").value,extra:$("m_extra").value});$("m_name").value=$("m_extra").value="";save("Added item")}
+function delItem(t,i){if(confirm("Delete?")){db[t].splice(i,1);save("Deleted "+t)}}
+function del(t,i){if(confirm("Delete?")){db[t].splice(i,1);save("Deleted")}}
+function saveLesson(){let l={day:$("l_day").value,period:+$("l_period").value,cls:$("l_class").value,subject:$("l_subject").value,teacher:$("l_teacher").value,room:$("l_room").value},id=$("l_id").value;
+let clash=db.lessons.find((x,i)=>i!=id&&x.day==l.day&&x.period==l.period&&(x.teacher==l.teacher||x.cls==l.cls||(l.room&&x.room==l.room)));
+if(clash)return alert("CLASH! Teacher/Class/Room already booked: "+clash.cls+" "+clash.subject+" "+clash.teacher);
+id===""?db.lessons.push(l):db.lessons[id]=l;$("l_id").value="";save("Lesson saved");alert("Lesson saved")}
+function editLesson(i){let l=db.lessons[i];$("l_id").value=i;$("l_day").value=l.day;$("l_period").value=l.period;$("l_class").value=l.cls;$("l_subject").value=l.subject;$("l_teacher").value=l.teacher;$("l_room").value=l.room;show("lessons")}
+function dur(e){let a=e.start.split(":"),b=e.finish.split(":");return ((b[0]*60+ +b[1])-(a[0]*60+ +a[1]))+" mins"}
+function saveExam(){let e={name:$("e_name").value,date:$("e_date").value,cls:$("e_class").value,subject:$("e_subject").value,paper:$("e_paper").value,start:$("e_start").value,finish:$("e_finish").value,inv:$("e_inv").value,sup:$("e_sup").value,room:$("e_room").value,cand:$("e_cand").value,special:$("e_special").value},id=$("e_id").value;
+let clash=db.exams.find((x,i)=>i!=id&&x.date==e.date&&e.start<x.finish&&x.start<e.finish&&(x.inv==e.inv||x.room==e.room||x.cls==e.cls));
+if(clash)return alert("EXAM CLASH! Invigilator/Room/Class already booked at that time.");
+id===""?db.exams.push(e):db.exams[id]=e;$("e_id").value="";save("Exam saved");alert("Exam saved")}
+function editExam(i){let e=db.exams[i];$("e_id").value=i;["name","date","paper","start","finish","sup","cand","special"].forEach(k=>$("e_"+k).value=e[k]||"");$("e_class").value=e.cls;$("e_subject").value=e.subject;$("e_inv").value=e.inv;$("e_room").value=e.room;show("exams")}
+function download(name,text,type){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function backup(){download("spotlight-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(db,null,2),"application/json")}
+function restore(e){let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.settings)throw 0;db=x;save("Restored backup");alert("Restored")}catch{alert("Invalid backup file")}};r.readAsText(e.target.files[0])}
+function exportCSV(){download("timetable.csv","Day,Period,Class,Subject,Teacher,Room\n"+db.lessons.map(l=>[l.day,l.period,l.cls,l.subject,l.teacher,l.room].join(",")).join("\n"),"text/csv")}
+function shareWA(){window.open("https://wa.me/?text="+encodeURIComponent(db.settings.name+" Timetable: "+location.href))}
+let deferred;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e});
+function installApp(){deferred?deferred.prompt():alert("Tap browser menu ⋮ then Add to Home screen / Install app")}
+if("serviceWorker" in navigator){let sw="self.addEventListener('fetch',e=>e.respondWith(caches.open('v1').then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(n=>{c.put(e.request,n.clone());return n})))))";navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:"text/javascript"}))).catch(()=>{})}
+render();
+</script></body></html>
