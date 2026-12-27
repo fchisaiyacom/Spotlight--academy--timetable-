@@ -1,0 +1,9 @@
+{
+  "name": "Spotlight Academy School Management System",
+  "short_name": "Spotlight",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#102a56",
+  "icons": []
+}
