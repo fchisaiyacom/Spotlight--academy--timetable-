@@ -66,4 +66,321 @@ if(f.id==="settingsForm"){let pin=data.pin;delete data.pin;Object.assign(d.schoo
 if(f.id==="recordForm"){let p=f.dataset.page,c=configs[p];c.fields.forEach(x=>{if(x[2]==="number")data[x[0]]=+data[x[0]]||0});if(data.id){let i=d[c.arr].findIndex(x=>x.id===data.id);if(i>=0)d[c.arr][i]=data}else{data.id=id();d[c.arr].push(data)}log("Saved",p+" "+(data.name||data.subject||data.duty||""));render();say("Saved");return}
 if(f.id==="lessonForm"){let p=data.slot.split("|");data.start=p[0];data.end=p[1];delete data.slot;data.doublePeriod=data.doublePeriod==="yes";if(data.doublePeriod){let all=slots(),i=all.findIndex(s=>s.start===data.start);if(all[i+1])data.end=all[i+1].end;else{data.doublePeriod=false;say("No next period, saved single")}}if(data.id){let i=d.lessons.findIndex(x=>x.id===data.id);if(i>=0)d.lessons[i]=data}else{data.id=id();d.lessons.push(data)}log("Saved","Lesson "+data.day+" "+data.start);render();say(clashes().length?"Saved, clash found":"Lesson saved")}
 });
-$("view").addEventListener("change",e=>{if(e.target.id!=="restore")return;let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.school||!Array.isArray(x.teachers))throw 0;d={...structuredClone(blank),...x};d.school={...blank.school,...x.school};d.lastSync=new Date().toISOString();log("Restored","Sync imported");render();say("Imported")}catch(err){say("Wrong backup file")}};r.readAsText(file)});let ms=document.createElement("style");ms.textContent="@media(max-width:850px){aside{position:fixed!important;left:0;top:0;bottom:0;width:78%;max-width:320px;z-index:50;transform:translateX(-105%);transition:.25s}aside.open{transform:translateX(0)}}";document.head.appendChild(ms);
+$("view").addEventListener("change",e=>{if(e.target.id!=="restore")return;let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.school||!Array.isArray(x.teachers))throw 0;d={...structuredClone(blank),...x};d.school={...blank.school,...x.school};d.lastSync=new Date().toISOString();log("Restored","Sync imported");render();say("Imported")}catch(err){say("Wrong backup file")}};r.readAsText(file)});let ms=document.createElement("style");ms.textContent="@media(max-width:850px){aside{position:fixed!important;left:0;top:0;bottom:0;width:78%;max-width:320px;z-index:50;transform:translateX(-105%);transition:.25s}aside.open{transform:translateX(0)}}";document.head.appendChild(ms):
+/* ==========================================
+   SPOTLIGHT ACADEMY
+   MISSING FUNCTIONS AND APPLICATION STARTUP
+========================================== */
+
+// 1. GENERAL DISPLAY FUNCTIONS
+
+function head(title, subtitle = "", actions = "") {
+  return `
+    <div class="head">
+      <h2>${title}</h2>
+      <p>${subtitle}</p>
+      <div>${actions}</div>
+    </div>`;
+}
+
+function table(headers, rows) {
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr>
+        </thead>
+        <tbody>
+          ${rows || `<tr><td colspan="${headers.length}">No records available</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function field(name, label, value = "", type = "text") {
+  return `
+    <div class="form-field">
+      <label for="${esc(name)}">${esc(label)}</label>
+      <input
+        id="${esc(name)}"
+        name="${esc(name)}"
+        type="${esc(type)}"
+        value="${esc(value)}"
+        ${type === "number" ? 'min="0"' : ""}
+      >
+    </div>`;
+}
+
+function stats(label, value) {
+  return `
+    <div class="card">
+      <h3>${esc(label)}</h3>
+      <h2>${value}</h2>
+    </div>`;
+}
+
+// 2. DEMO MODE
+
+function enterDemo() {
+  if (!confirm("Start demonstration mode?")) return;
+
+  d.demo = true;
+  admin = true;
+
+  log("Demo", "Demonstration mode started");
+  save();
+  render();
+  say("Demo mode activated");
+}
+
+function exitDemo() {
+  if (!confirm("Exit demonstration mode?")) return;
+
+  d.demo = false;
+  admin = false;
+
+  log("Demo", "Demonstration mode ended");
+  save();
+  render();
+  say("Demo mode ended");
+}
+
+// 3. NAVIGATION
+
+function buildNavigation() {
+  const pages = [
+    "Dashboard",
+    "Teachers",
+    "Classes",
+    "Subjects",
+    "Timetable",
+    "Master timetable",
+    "Examinations",
+    "Duty rosters",
+    "Settings",
+    "Data & backup"
+  ];
+
+  const nav = $("nav");
+  if (!nav) return;
+
+  nav.innerHTML = pages.map(p => `
+    <button type="button" data-page="${p}">
+      ${p}
+    </button>
+  `).join("") + `
+    <button type="button" id="adminLogin">
+      Administrator login
+    </button>
+    <button type="button" id="adminLogout">
+      Log out
+    </button>
+  `;
+
+  nav.addEventListener("click", function(e) {
+    const button = e.target.closest("button");
+    if (!button) return;
+
+    if (button.id === "adminLogin") {
+      const pin = prompt("Enter administrator PIN:");
+
+      if (pin === null) return;
+
+      if (pin === d.school.pin) {
+        admin = true;
+        say("Administrator access granted");
+        render();
+      } else {
+        say("Incorrect PIN");
+      }
+      return;
+    }
+
+    if (button.id === "adminLogout") {
+      admin = false;
+      render();
+      say("Administrator logged out");
+      return;
+    }
+
+    if (button.dataset.page) {
+      page = button.dataset.page;
+      render();
+    }
+  });
+}
+
+// 4. IMPROVED TIMETABLE VALIDATION
+
+function validateLesson(lesson) {
+  const errors = [];
+
+  if (!d.teachers.some(x => x.id === lesson.teacherId))
+    errors.push("Select a valid teacher.");
+
+  if (!d.classes.some(x => x.id === lesson.classId))
+    errors.push("Select a valid class.");
+
+  if (!d.subjects.some(x => x.id === lesson.subjectId))
+    errors.push("Select a valid subject.");
+
+  if (timeNum(lesson.start) >= timeNum(lesson.end))
+    errors.push("Lesson finishing time must be later than starting time.");
+
+  const conflict = d.lessons.some(x =>
+    x.id !== lesson.id &&
+    x.day === lesson.day &&
+    timeNum(lesson.start) < timeNum(x.end) &&
+    timeNum(x.start) < timeNum(lesson.end) &&
+    (
+      x.teacherId === lesson.teacherId ||
+      x.classId === lesson.classId ||
+      (lesson.room && x.room === lesson.room)
+    )
+  );
+
+  if (conflict)
+    errors.push("Teacher, class or classroom timetable clash detected.");
+
+  return errors;
+}
+
+// 5. AUTOMATIC TIMETABLE GENERATION
+
+function generateTimetable() {
+  if (!admin) {
+    say("Administrator access required");
+    return;
+  }
+
+  if (!d.teachers.length || !d.classes.length || !d.subjects.length) {
+    say("Register teachers, classes and subjects first");
+    return;
+  }
+
+  if (!confirm("Generate a new timetable? Existing lessons will be replaced.")) return;
+
+  const periods = slots();
+  const generated = [];
+  const teacherBusy = new Set();
+  const classBusy = new Set();
+
+  for (const cls of d.classes) {
+    for (const subject of d.subjects) {
+      let required = Math.max(0, Number(subject.periods) || 0);
+
+      while (required > 0) {
+        let placed = false;
+
+        for (const day of days) {
+          for (const period of periods) {
+            if (required <= 0) break;
+
+            const key = day + "|" + period.start;
+
+            if (classBusy.has(cls.id + "|" + key)) continue;
+
+            const teacher = d.teachers.find(t =>
+              !teacherBusy.has(t.id + "|" + key)
+            );
+
+            if (!teacher) continue;
+
+            const lesson = {
+              id: id(),
+              day,
+              start: period.start,
+              end: period.end,
+              classId: cls.id,
+              subjectId: subject.id,
+              teacherId: teacher.id,
+              room: cls.room || "",
+              doublePeriod: false
+            };
+
+            generated.push(lesson);
+            teacherBusy.add(teacher.id + "|" + key);
+            classBusy.add(cls.id + "|" + key);
+
+            required--;
+            placed = true;
+          }
+          if (!required) break;
+        }
+
+        if (!placed) {
+          say("Not all lessons could be scheduled. Check available periods and teacher allocations.");
+          d.lessons = generated;
+          log("Timetable", "Partially generated");
+          save();
+          render();
+          return;
+        }
+      }
+    }
+  }
+
+  d.lessons = generated;
+  log("Timetable", "Automatic timetable generated");
+  save();
+  render();
+  say("Timetable generated successfully");
+}
+
+// 6. SAFE BACKUP
+
+function saveBackup() {
+  try {
+    const backup = JSON.stringify(d, null, 2);
+    const blob = new Blob([backup], {
+      type: "application/json"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "Spotlight-Academy-Backup.json";
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    d.lastBackup = new Date().toISOString();
+    save();
+
+    say("Backup downloaded");
+  } catch (error) {
+    say("Backup failed");
+  }
+}
+
+// 7. APPLICATION STARTUP
+
+function startSpotlightAcademy() {
+  const required = ["nav", "view", "title", "schoolSide", "toast"];
+
+  required.forEach(id => {
+    if (!$ (id)) {
+      const element = document.createElement("div");
+      element.id = id;
+      document.body.appendChild(element);
+    }
+  });
+
+  buildNavigation();
+  render();
+
+  console.log("Spotlight Academy system started successfully.");
+}
+
+// 8. START APPLICATION WHEN PAGE LOADS
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    startSpotlightAcademy,
+    { once: true }
+  );
+} else {
+  startSpotlightAcademy();
+}
