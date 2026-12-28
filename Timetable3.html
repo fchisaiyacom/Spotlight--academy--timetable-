@@ -6,10 +6,10 @@ button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{backgroun
 .del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}.wrap{overflow-x:auto}
 table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-width:700px}td,th{border:1px solid #888;padding:8px;text-align:center}th{background:#123a7a;color:#fff}
 td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}
-@media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px}td.lesson{background:#fff}}
+@media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px}}
 </style></head><body>
-<div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" placeholder="PIN"><button onclick="unlock()">Unlock</button></main></div>
-<div id="app" class="hide"><header id="title"></header>
+<div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" inputmode="numeric" placeholder="PIN 1234"><button onclick="unlock()">Unlock</button></main></div>
+<div id="app" class="hide"><header id="hdr"></header>
 <nav><button onclick="show('dash')">Dashboard</button><button onclick="show('classes')">Classes</button><button onclick="show('teachers')">Teachers</button><button onclick="show('subjects')">Subjects</button><button onclick="show('assign')">Assign</button><button onclick="show('tt')">Timetable</button><button onclick="show('backup')">Backup</button></nav>
 <main>
 <section id="dash"><h2>Dashboard</h2><input id="school" placeholder="School name"><button onclick="saveSchool()">SAVE SCHOOL NAME</button><div id="stats" class="card"></div></section>
@@ -23,46 +23,87 @@ td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weigh
 <input id="periods" type="number" value="5" min="1" max="15">
 <select id="dbl"><option value="">Single periods</option><option value="1">Double periods</option></select>
 <button onclick="addAssign()">ADD ASSIGNMENT</button>
-<button class="green" onclick="generate()">⚡ SMART AUTO-GENERATE</button><div id="alist"></div></section>
-<section id="tt" class="hide"><h2 id="tttitle"></h2><p class="noprint">👆 Tap a lesson to Move / Delete. Tap empty box to Add.</p>
+<button class="green" onclick="generate()">SMART AUTO-GENERATE</button><div id="alist"></div></section>
+<section id="tt" class="hide"><h2 id="tttitle"></h2><p class="noprint">Tap a lesson to Move / Delete. Tap empty box to Add.</p>
 <select id="fclass" onchange="render()"></select><select id="fteacher" onchange="render()"></select>
-<button class="noprint" onclick="window.print()">PRINT / SAVE PDF</button><div class="wrap" id="lessons"></div></section>
+<button class="noprint" onclick="window.print()">PRINT / SAVE PDF</button><div class="wrap" id="gridbox"></div></section>
 <section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8"></textarea><button onclick="importData()">RESTORE BACKUP</button></section>
 </main></div>
 <script>
-let D=JSON.parse(localStorage.spotlight2||'{"classes":[],"teachers":[],"subjects":[],"lessons":[]}');
+function $(id){return document.getElementById(id)}
+var D;
+try{D=JSON.parse(localStorage.getItem('spotlight2'))||{}}catch(e){D={}}
+D.classes=D.classes||[];D.teachers=D.teachers||[];D.subjects=D.subjects||[];D.lessons=D.lessons||[];
 D.assignments=D.assignments||[];D.unavail=D.unavail||[];D.school=D.school||'Spotlight Academy';
-const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
-const TIMES=['7:30 AM','8:10 AM','8:50 AM','9:30 AM','10:30 AM','11:10 AM','11:50 AM','12:30 PM','2:00 PM','2:40 PM'];
-function save(){localStorage.spotlight2=JSON.stringify(D);render()}
-function unlock(){if(pin.value=='1234'){lock.classList.add('hide');app.classList.remove('hide');render()}else alert('Wrong PIN')}
-function show(id){document.querySelectorAll('section').forEach(s=>s.classList.add('hide'));document.getElementById(id).classList.remove('hide')}
-function saveSchool(){D.school=school.value||D.school;save();alert('Saved')}
-function addItem(k,id){let v=document.getElementById(id).value.trim();if(!v||D[k].includes(v))return alert('Enter new name');D[k].push(v);document.getElementById(id).value='';save()}
+var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+var TIMES=['7:30 AM','8:10 AM','8:50 AM','9:30 AM','10:30 AM','11:10 AM','11:50 AM','12:30 PM','2:00 PM','2:40 PM'];
+function save(){localStorage.setItem('spotlight2',JSON.stringify(D));render()}
+function unlock(){if($('pin').value.trim()=='1234'){$('lock').classList.add('hide');$('app').classList.remove('hide');render()}else alert('Wrong PIN')}
+function show(id){var s=document.querySelectorAll('section');for(var i=0;i<s.length;i++)s[i].classList.add('hide');$(id).classList.remove('hide')}
+function saveSchool(){D.school=$('school').value||D.school;save();alert('Saved')}
+function addItem(k,id){var v=$(id).value.trim();if(!v||D[k].indexOf(v)>-1)return alert('Enter new name');D[k].push(v);$(id).value='';save()}
 function delItem(k,i){if(confirm('Delete?')){D[k].splice(i,1);save()}}
-function options(id,arr,label){let e=document.getElementById(id),v=e.value;e.innerHTML='<option value="">'+label+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');e.value=v}
-function list(id,k){document.getElementById(id).innerHTML=D[k].map((x,i)=>'<div class="card">'+x+' <button class="del" onclick="delItem(\''+k+'\','+i+')">Delete</button></div>').join('')}
-function addAssign(){let a={cls:aclass.value,subject:asubject.value,teacher:ateacher.value,periods:+periods.value,dbl:!!dbl.value};
+function options(id,arr,label){var e=$(id),v=e.value;e.innerHTML='<option value="">'+label+'</option>'+arr.map(function(x){return '<option>'+x+'</option>'}).join('');e.value=v}
+function list(id,k){$(id).innerHTML=D[k].map(function(x,i){return '<div class="card">'+x+' <button class="del" onclick="delItem(\''+k+'\','+i+')">Delete</button></div>'}).join('')}
+function addAssign(){var a={cls:$('aclass').value,subject:$('asubject').value,teacher:$('ateacher').value,periods:+$('periods').value,dbl:!!$('dbl').value};
 if(!a.cls||!a.subject||!a.teacher)return alert('Choose all');D.assignments.push(a);save();alert('Assignment added')}
-function addUnavail(){if(!uteacher.value)return alert('Choose teacher');
-D.unavail.push({teacher:uteacher.value,day:uday.value,time:utime.value});save();alert('Blocked')}
-function blocked(teacher,day,time){return D.unavail.some(u=>u.teacher==teacher&&u.day==day&&u.time==time)}
-function clash(day,time,cls,teacher,ignore){return D.lessons.some((l,i)=>i!=ignore&&l.day==day&&l.time==time&&(l.cls==cls||l.teacher==teacher))}
-function free(day,time,a){return !clash(day,time,a.cls,a.teacher,-1)&&!blocked(a.teacher,day,time)}
+function addUnavail(){if(!$('uteacher').value)return alert('Choose teacher');
+D.unavail.push({teacher:$('uteacher').value,day:$('uday').value,time:$('utime').value});save();alert('Blocked')}
+function blocked(t,d,tm){return D.unavail.some(function(u){return u.teacher==t&&u.day==d&&u.time==tm})}
+function clash(d,tm,cls,t,ig){return D.lessons.some(function(l,i){return i!=ig&&l.day==d&&l.time==tm&&(l.cls==cls||l.teacher==t)})}
 function generate(){if(!D.assignments.length)return alert('Add assignments first');if(!confirm('Replace timetable?'))return;
-D.lessons=[];let failed=0,jobs=[];
-D.assignments.forEach(a=>{let p=a.periods;while(p>0){let size=(a.dbl&&p>=2)?2:1;jobs.push({...a,size});p-=size}});
-jobs.sort((a,b)=>b.size-a.size||Math.random()-.5);
-jobs.forEach(a=>{let best=null,bestScore=1e9;
-DAYS.forEach(day=>{TIMES.forEach((time,ti)=>{
+D.lessons=[];var failed=0,jobs=[];
+D.assignments.forEach(function(a){var p=a.periods;while(p>0){var size=(a.dbl&&p>=2)?2:1;jobs.push({cls:a.cls,subject:a.subject,teacher:a.teacher,size:size});p-=size}});
+jobs.sort(function(a,b){return b.size-a.size||Math.random()-.5});
+jobs.forEach(function(a){var best=null,bs=1e9;
+DAYS.forEach(function(day){TIMES.forEach(function(time,ti){
 if(ti+a.size>10||(a.size==2&&(ti==3||ti==7)))return;
-for(let k=0;k<a.size;k++)if(!free(day,TIMES[ti+k],a))return;
-let score=Math.random()*20+ti;
-score+=D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.day==day).length*100;
-score+=D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.time==time).length*40;
-score+=D.lessons.filter(l=>l.teacher==a.teacher&&l.day==day).length*8;
-if(score<bestScore){bestScore=score;best={day,ti}}} )});
+for(var k=0;k<a.size;k++)if(clash(day,TIMES[ti+k],a.cls,a.teacher,-1)||blocked(a.teacher,day,TIMES[ti+k]))return;
+var score=Math.random()*20+ti;
+score+=D.lessons.filter(function(l){return l.cls==a.cls&&l.subject==a.subject&&l.day==day}).length*100;
+score+=D.lessons.filter(function(l){return l.cls==a.cls&&l.subject==a.subject&&l.time==time}).length*40;
+score+=D.lessons.filter(function(l){return l.teacher==a.teacher&&l.day==day}).length*8;
+if(score<bs){bs=score;best={day:day,ti:ti}}})});
 if(!best){failed+=a.size;return}
-for(let k=0;k<a.size;k++)D.lessons.push({day:best.day,time:TIMES[best.ti+k],cls:a.cls,teacher:a.teacher,subject:a.subject})});
-save();show('tt');alert('Smart generated '+D.lessons.length+' lessons'+(failed?'. Failed '+failed:''))}
-function editLesson(i){let l=D.lessons
+for(var k=0;k<a.size;k++)D.lessons.push({day:best.day,time:TIMES[best.ti+k],cls:a.cls,teacher:a.teacher,subject:a.subject})});
+save();show('tt');alert('Generated '+D.lessons.length+' lessons'+(failed?'. Failed '+failed:''))}
+function editLesson(i){var l=D.lessons[i];
+var c=prompt(l.cls+' '+l.subject+' '+l.day+' '+l.time+'\n1=Move  2=Delete  3=Change Teacher','1');
+if(c=='2'){if(confirm('Delete lesson?')){D.lessons.splice(i,1);save()}return}
+if(c=='3'){var n=prompt(D.teachers.map(function(x,j){return (j+1)+' '+x}).join('\n'));var t=D.teachers[n-1];if(!t)return;
+if(clash(l.day,l.time,'',t,i)||blocked(t,l.day,l.time))return alert('Teacher busy/blocked');l.teacher=t;save();return}
+if(c!='1')return;
+var dn=prompt(DAYS.map(function(x,j){return (j+1)+' '+x}).join('\n'));var d=DAYS[dn-1];if(!d)return;
+var tn=prompt(TIMES.map(function(x,j){return (j+1)+' '+x}).join('\n'));var tm=TIMES[tn-1];if(!tm)return;
+if(clash(d,tm,l.cls,l.teacher,i))return alert('Clash there');
+if(blocked(l.teacher,d,tm))return alert('Teacher unavailable there');
+l.day=d;l.time=tm;save();alert('Moved')}
+function addLesson(day,time){var cls=$('fclass').value;if(!cls)return alert('First choose a Class at top');
+var sn=prompt(D.subjects.map(function(x,j){return (j+1)+' '+x}).join('\n'));var s=D.subjects[sn-1];if(!s)return;
+var tn=prompt(D.teachers.map(function(x,j){return (j+1)+' '+x}).join('\n'));var t=D.teachers[tn-1];if(!t)return;
+if(clash(day,time,cls,t,-1)||blocked(t,day,time))return alert('Clash / unavailable');
+D.lessons.push({day:day,time:time,cls:cls,subject:s,teacher:t});save()}
+function grid(){var fc=$('fclass').value,ft=$('fteacher').value;
+$('tttitle').textContent=D.school+' - '+(fc||ft||'All Classes')+' Timetable';
+var h='<table><tr><th>Time</th>'+DAYS.map(function(d){return '<th>'+d+'</th>'}).join('')+'</tr>';
+TIMES.forEach(function(t){
+if(t=='10:30 AM')h+='<tr class="break"><td>10:10 AM</td><td colspan="5">BREAK</td></tr>';
+if(t=='2:00 PM')h+='<tr class="break"><td>1:10 PM</td><td colspan="5">LUNCH</td></tr>';
+h+='<tr><td><b>'+t+'</b></td>'+DAYS.map(function(d){
+var i=-1;D.lessons.forEach(function(l,j){if(i<0&&l.day==d&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))i=j});
+var x=D.lessons[i];
+return x?'<td class="lesson" onclick="editLesson('+i+')"><span class="subj">'+x.subject+'</span><br>'+(fc?x.teacher:x.cls+'<br>'+x.teacher)+'</td>'
+:'<td onclick="addLesson(\''+d+'\',\''+t+'\')"></td>'}).join('')+'</tr>'});
+$('gridbox').innerHTML=h+'</table>'}
+function render(){$('hdr').textContent=D.school;$('school').value=D.school;
+$('stats').innerHTML='Classes: '+D.classes.length+'<br>Teachers: '+D.teachers.length+'<br>Subjects: '+D.subjects.length+'<br>Assignments: '+D.assignments.length+'<br>Lessons: '+D.lessons.length+'<br>Blocked: '+D.unavail.length;
+list('clist','classes');list('tlist','teachers');list('slist','subjects');
+options('aclass',D.classes,'Choose Class');options('asubject',D.subjects,'Choose Subject');options('ateacher',D.teachers,'Choose Teacher');
+options('uteacher',D.teachers,'Choose Teacher');options('uday',DAYS,'Choose Day');options('utime',TIMES,'Choose Time');
+options('fclass',D.classes,'All Classes');options('fteacher',D.teachers,'All Teachers');
+$('ulist').innerHTML=D.unavail.map(function(u,i){return '<div class="card">BLOCKED '+u.teacher+' - '+u.day+' '+u.time+' <button class="del" onclick="delItem(\'unavail\','+i+')">Delete</button></div>'}).join('');
+$('alist').innerHTML=D.assignments.map(function(a,i){return '<div class="card">'+a.cls+' - '+a.subject+' - '+a.teacher+' - '+a.periods+'/week'+(a.dbl?' (Double)':'')+' <button class="del" onclick="delItem(\'assignments\','+i+')">Delete</button></div>'}).join('');
+grid()}
+function exportData(){$('btext').value=JSON.stringify(D);$('btext').select();document.execCommand('copy');alert('Backup copied')}
+function importData(){try{D=JSON.parse($('btext').value);D.assignments=D.assignments||[];D.unavail=D.unavail||[];save();alert('Restored')}catch(e){alert('Invalid backup')}}
+</script></body></html>
