@@ -2,7 +2,7 @@
 body{font-family:Arial;margin:0;background:#eef2f7}header{background:#123a7a;color:#fff;padding:18px;font-size:22px;font-weight:bold}
 header small{display:block;font-size:14px;font-weight:normal}nav{background:#123a7a;padding:0 15px 15px}nav button{width:auto;margin:4px;padding:10px}
 main{padding:18px;max-width:1100px;margin:auto}input,select,textarea,button{width:100%;padding:14px;margin:7px 0;font-size:17px;box-sizing:border-box}
-button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.grey{background:#555}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
+button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.wa{background:#25d366;color:#fff}.grey{background:#555}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
 .del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}.wrap{overflow-x:auto}
 table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-width:700px;margin-bottom:25px}td,th{border:1px solid #888;padding:8px;text-align:center}th{background:#123a7a;color:#fff}
 table.small{min-width:0}table.small td{text-align:left}td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}.room{color:#16803c;font-size:12px}
@@ -29,7 +29,11 @@ table.small{min-width:0}table.small td{text-align:left}td.lesson{cursor:pointer;
 <input id="periods" type="number" value="5"><select id="dbl"><option value="">Single</option><option value="1">Double</option></select>
 <button onclick="addAssign()">ADD ASSIGNMENT</button><button class="green" onclick="generate()">SMART AUTO-GENERATE</button><div id="alist"></div></section>
 <section id="tt" class="hide"><h2 id="tttitle"></h2><p id="ttsub"></p><select id="fclass" onchange="render()"></select><select id="fteacher" onchange="render()"></select>
-<button class="noprint grey" onclick="clearFilters()">CLEAR FILTERS</button><button class="noprint" onclick="window.print()">PRINT THIS ONE</button>
+<button class="noprint grey" onclick="clearFilters()">CLEAR FILTERS</button>
+<button class="noprint wa" onclick="shareWA()">SHARE ON WHATSAPP</button>
+<button class="noprint" onclick="copyTT()">COPY TIMETABLE TEXT</button>
+<button class="noprint green" onclick="downloadCSV()">DOWNLOAD EXCEL CSV</button>
+<button class="noprint" onclick="window.print()">PRINT THIS ONE</button>
 <button class="noprint green" onclick="printAll()">PRINT ALL</button><div class="wrap" id="gridbox"></div></section>
 <section id="reports" class="hide"><h2>Teacher Load</h2><div id="loadbox"></div><h2>Room Usage</h2><div id="roombox"></div><button onclick="window.print()">PRINT REPORTS</button></section>
 <section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8"></textarea><button onclick="importData()">RESTORE</button></section>
@@ -104,6 +108,22 @@ function heading(n){return '<h2>'+D.school+' - '+n+'</h2><p>'+D.motto+(D.term?' 
 function printAll(){var h='';D.classes.forEach(function(c){h+=heading(c)+makeGrid(c,'',false)});
 D.teachers.forEach(function(t){h+=heading(t)+makeGrid('',t,false)});
 $('gridbox').innerHTML=h;setTimeout(function(){window.print();render()},300)}
+function ttText(){var fc=$('fclass').value,ft=$('fteacher').value;
+var lines=['*'+D.school+'*',D.motto,D.term,'*'+(fc||ft||'All')+' Timetable*',''];
+DAYS.forEach(function(day){lines.push('*'+day+'*');
+TIMES.forEach(function(t){var x=null;D.lessons.forEach(function(l){if(!x&&l.day==day&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))x=l});
+lines.push(t+' - '+(x?x.subject+' ('+(fc?x.teacher:x.cls+' '+x.teacher)+(x.room?' '+x.room:'')+')':'-'))});
+lines.push('')});return lines.join(NL)}
+function shareWA(){window.open('https://wa.me/?text='+encodeURIComponent(ttText()),'_blank')}
+function copyTT(){var ta=document.createElement('textarea');ta.value=ttText();document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Copied. Paste on WhatsApp')}
+function downloadCSV(){var fc=$('fclass').value,ft=$('fteacher').value;
+var rows=[['School',D.school],['Term',D.term],['Filter',fc||ft||'All'],[],['Time'].concat(DAYS)];
+TIMES.forEach(function(t){var row=[t];DAYS.forEach(function(day){var x=null;
+D.lessons.forEach(function(l){if(!x&&l.day==day&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))x=l});
+row.push(x?x.subject+' '+(fc?x.teacher:x.cls+' '+x.teacher)+(x.room?' '+x.room:''):'')});rows.push(row)});
+var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).split('"').join('""')+'"'}).join(',')}).join(NL);
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+a.download='timetable.csv';a.click();alert('Downloaded timetable.csv')}
 function reports(){var h='<table class="small"><tr><th>Teacher</th><th>Periods</th><th>Free</th></tr>';
 D.teachers.forEach(function(t){var n=D.lessons.filter(function(l){return l.teacher==t}).length;
 h+='<tr><td><b>'+t+'</b></td><td>'+n+'</td><td>'+(TIMES.length*5-n)+'</td></tr>'});
