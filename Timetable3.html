@@ -109,21 +109,29 @@ function printAll(){var h='';D.classes.forEach(function(c){h+=heading(c)+makeGri
 D.teachers.forEach(function(t){h+=heading(t)+makeGrid('',t,false)});
 $('gridbox').innerHTML=h;setTimeout(function(){window.print();render()},300)}
 function ttText(){var fc=$('fclass').value,ft=$('fteacher').value;
-var lines=['*'+D.school+'*',D.motto,D.term,'*'+(fc||ft||'All')+' Timetable*',''];
-DAYS.forEach(function(day){lines.push('*'+day+'*');
-TIMES.forEach(function(t){var x=null;D.lessons.forEach(function(l){if(!x&&l.day==day&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))x=l});
-lines.push(t+' - '+(x?x.subject+' ('+(fc?x.teacher:x.cls+' '+x.teacher)+(x.room?' '+x.room:'')+')':'-'))});
-lines.push('')});return lines.join(NL)}
-function shareWA(){window.open('https://wa.me/?text='+encodeURIComponent(ttText()),'_blank')}
-function copyTT(){var ta=document.createElement('textarea');ta.value=ttText();document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Copied. Paste on WhatsApp')}
+if(!fc&&!ft)return null;
+var lines=['*'+D.school+'*'];
+if(D.motto)lines.push(D.motto);if(D.term)lines.push(D.term);
+lines.push('*'+(fc||ft)+' Timetable*','');
+DAYS.forEach(function(day){var dayLines=[];
+TIMES.forEach(function(t,ti){var x=null;D.lessons.forEach(function(l){if(!x&&l.day==day&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))x=l});
+if(x)dayLines.push(t+' '+x.subject+' ('+(fc?x.teacher:x.cls)+(x.room?' '+x.room:'')+')');
+D.breaks.forEach(function(b){if(b.after==ti+1&&dayLines.length)dayLines.push('_'+b.label+'_')})});
+if(dayLines.length){lines.push('*'+day+'*');lines=lines.concat(dayLines);lines.push('')}});
+return lines.join(NL)}
+function shareWA(){var t=ttText();if(!t)return alert('Choose a Class or Teacher first');
+window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function copyTT(){var t=ttText();if(!t)return alert('Choose a Class or Teacher first');
+var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('Copied')}
 function downloadCSV(){var fc=$('fclass').value,ft=$('fteacher').value;
-var rows=[['School',D.school],['Term',D.term],['Filter',fc||ft||'All'],[],['Time'].concat(DAYS)];
+if(!fc&&!ft)return alert('Choose a Class or Teacher first');
+var rows=[['School',D.school],['Term',D.term],['Filter',fc||ft],[],['Time'].concat(DAYS)];
 TIMES.forEach(function(t){var row=[t];DAYS.forEach(function(day){var x=null;
 D.lessons.forEach(function(l){if(!x&&l.day==day&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft))x=l});
-row.push(x?x.subject+' '+(fc?x.teacher:x.cls+' '+x.teacher)+(x.room?' '+x.room:''):'')});rows.push(row)});
+row.push(x?x.subject+' '+(fc?x.teacher:x.cls)+(x.room?' '+x.room:''):'')});rows.push(row)});
 var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).split('"').join('""')+'"'}).join(',')}).join(NL);
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-a.download='timetable.csv';a.click();alert('Downloaded timetable.csv')}
+a.download='timetable.csv';a.click();alert('Downloaded')}
 function reports(){var h='<table class="small"><tr><th>Teacher</th><th>Periods</th><th>Free</th></tr>';
 D.teachers.forEach(function(t){var n=D.lessons.filter(function(l){return l.teacher==t}).length;
 h+='<tr><td><b>'+t+'</b></td><td>'+n+'</td><td>'+(TIMES.length*5-n)+'</td></tr>'});
