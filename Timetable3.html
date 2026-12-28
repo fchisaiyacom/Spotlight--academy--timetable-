@@ -1,18 +1,24 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Timetable Pro</title><style>
 body{font-family:Arial;margin:0;background:#eef2f7}header{background:#123a7a;color:#fff;padding:18px;font-size:22px;font-weight:bold}
+header small{display:block;font-size:14px;font-weight:normal;margin-top:4px}
 nav{background:#123a7a;padding:0 15px 15px}nav button{width:auto;margin:4px;padding:10px}
 main{padding:18px;max-width:1100px;margin:auto}input,select,textarea,button{width:100%;padding:14px;margin:7px 0;font-size:17px;box-sizing:border-box}
-button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
+button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.grey{background:#555}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
 .del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}.wrap{overflow-x:auto}
 table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-width:700px;margin-bottom:25px}td,th{border:1px solid #888;padding:8px;text-align:center}th{background:#123a7a;color:#fff}
+table.small{min-width:0;font-size:14px}table.small td{text-align:left}
 td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}.room{color:#16803c;font-size:12px}
 @media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px;page-break-after:always}td.lesson{background:#fff}}
 </style></head><body>
-<div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" inputmode="numeric" placeholder="PIN 1234"><button onclick="unlock()">Unlock</button></main></div>
-<div id="app" class="hide"><header id="hdr"></header>
+<div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button onclick="unlock()">Unlock</button></main></div>
+<div id="app" class="hide"><header><span id="hdr"></span><small id="subhdr"></small></header>
 <nav><button onclick="show('dash')">Dashboard</button><button onclick="show('classes')">Classes</button><button onclick="show('teachers')">Teachers</button><button onclick="show('subjects')">Subjects</button><button onclick="show('rooms')">Rooms</button><button onclick="show('assign')">Assign</button><button onclick="show('tt')">Timetable</button><button onclick="show('reports')">Reports</button><button onclick="show('backup')">Backup</button></nav>
 <main>
-<section id="dash"><h2>Dashboard</h2><input id="school" placeholder="School name"><button onclick="saveSchool()">SAVE SCHOOL NAME</button><div id="stats" class="card"></div></section>
+<section id="dash"><h2>School Settings</h2>
+<input id="school" placeholder="School name"><input id="motto" placeholder="Motto e.g. Knowledge is Power">
+<input id="term" placeholder="Term e.g. Term 1 2027"><button onclick="saveSchool()">SAVE SETTINGS</button>
+<h2>Change PIN</h2><input id="newpin" type="password" inputmode="numeric" placeholder="New PIN"><button onclick="changePin()">CHANGE PIN</button>
+<div id="stats" class="card"></div></section>
 <section id="classes" class="hide"><h2>Classes</h2><input id="cname" placeholder="Form 1A"><button onclick="addItem('classes','cname')">ADD CLASS</button><div id="clist"></div></section>
 <section id="teachers" class="hide"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><button onclick="addItem('teachers','tname')">ADD TEACHER</button><div id="tlist"></div>
 <h2>Teacher Unavailable</h2><select id="uteacher"></select><select id="uday"></select><select id="utime"></select>
@@ -25,13 +31,14 @@ td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weigh
 <select id="dbl"><option value="">Single periods</option><option value="1">Double periods</option></select>
 <button onclick="addAssign()">ADD ASSIGNMENT</button>
 <button class="green" onclick="generate()">SMART AUTO-GENERATE</button><div id="alist"></div></section>
-<section id="tt" class="hide"><h2 id="tttitle"></h2><p class="noprint">Tap a lesson to Move / Delete. Tap empty box to Add.</p>
+<section id="tt" class="hide"><h2 id="tttitle"></h2><p id="ttsub"></p><p class="noprint">Tap a lesson to Move / Delete. Tap empty box to Add.</p>
 <select id="fclass" onchange="render()"></select><select id="fteacher" onchange="render()"></select>
+<button class="noprint grey" onclick="clearFilters()">CLEAR FILTERS</button>
 <button class="noprint" onclick="window.print()">PRINT THIS ONE</button>
 <button class="noprint green" onclick="printAll()">PRINT ALL CLASSES + TEACHERS</button>
 <div class="wrap" id="gridbox"></div></section>
-<section id="reports" class="hide"><h2>Teacher Load Report</h2><div class="wrap" id="loadbox"></div>
-<h2>Room Usage</h2><div class="wrap" id="roombox"></div>
+<section id="reports" class="hide"><h2>Teacher Load Report</h2><div id="loadbox"></div>
+<h2>Room Usage</h2><div id="roombox"></div>
 <button class="noprint" onclick="window.print()">PRINT REPORTS</button></section>
 <section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8"></textarea><button onclick="importData()">RESTORE BACKUP</button></section>
 </main></div>
@@ -40,12 +47,15 @@ function $(id){return document.getElementById(id)}
 var D;try{D=JSON.parse(localStorage.getItem('spotlight2'))||{}}catch(e){D={}}
 D.classes=D.classes||[];D.teachers=D.teachers||[];D.subjects=D.subjects||[];D.lessons=D.lessons||[];D.rooms=D.rooms||[];
 D.assignments=D.assignments||[];D.unavail=D.unavail||[];D.school=D.school||'Spotlight Academy';
+D.motto=D.motto||'';D.term=D.term||'';D.pin=D.pin||'1234';
 var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 var TIMES=['7:30 AM','8:10 AM','8:50 AM','9:30 AM','10:30 AM','11:10 AM','11:50 AM','12:30 PM','2:00 PM','2:40 PM'];
 function save(){localStorage.setItem('spotlight2',JSON.stringify(D));render()}
-function unlock(){if($('pin').value.trim()=='1234'){$('lock').classList.add('hide');$('app').classList.remove('hide');render()}else alert('Wrong PIN')}
+function unlock(){if($('pin').value.trim()==D.pin){$('lock').classList.add('hide');$('app').classList.remove('hide');render()}else alert('Wrong PIN')}
+function changePin(){var p=$('newpin').value.trim();if(p.length<4)return alert('PIN must be 4+ numbers');D.pin=p;save();alert('PIN changed. Remember it: '+p)}
+function clearFilters(){$('fclass').value='';$('fteacher').value='';render()}
 function show(id){var s=document.querySelectorAll('section');for(var i=0;i<s.length;i++)s[i].classList.add('hide');$(id).classList.remove('hide')}
-function saveSchool(){D.school=$('school').value||D.school;save();alert('Saved')}
+function saveSchool(){D.school=$('school').value||D.school;D.motto=$('motto').value;D.term=$('term').value;save();alert('Saved')}
 function addItem(k,id){var v=$(id).value.trim();if(!v||D[k].indexOf(v)>-1)return alert('Enter new name');D[k].push(v);$(id).value='';save()}
 function delItem(k,i){if(confirm('Delete?')){D[k].splice(i,1);save()}}
 function options(id,arr,label){var e=$(id),v=e.value;e.innerHTML='<option value="">'+label+'</option>'+arr.map(function(x){return '<option>'+x+'</option>'}).join('');e.value=v}
@@ -102,20 +112,21 @@ if(!x)return clickable?'<td onclick="addLesson(\''+d+'\',\''+t+'\')"></td>':'<td
 var inner='<span class="subj">'+x.subject+'</span><br>'+(fc?x.teacher:x.cls+'<br>'+x.teacher)+(x.room?'<br><span class="room">'+x.room+'</span>':'');
 return clickable?'<td class="lesson" onclick="editLesson('+i+')">'+inner+'</td>':'<td>'+inner+'</td>'}).join('')+'</tr>'});
 return h+'</table>'}
+function heading(name){return '<h2>'+D.school+' - '+name+'</h2><p>'+D.motto+(D.term?' | '+D.term:'')+'</p>'}
 function printAll(){var h='';
-D.classes.forEach(function(c){h+='<h2>'+D.school+' - '+c+'</h2>'+makeGrid(c,'',false)});
-D.teachers.forEach(function(t){h+='<h2>'+D.school+' - '+t+'</h2>'+makeGrid('',t,false)});
+D.classes.forEach(function(c){h+=heading(c)+makeGrid(c,'',false)});
+D.teachers.forEach(function(t){h+=heading(t)+makeGrid('',t,false)});
 $('gridbox').innerHTML=h;setTimeout(function(){window.print();render()},300)}
 function reports(){
-var h='<table><tr><th>Teacher</th><th>Periods/Week</th><th>Free</th><th>Subjects</th></tr>';
-D.teachers.forEach(function(t){var ls=D.lessons.filter(function(l){return l.teacher==t});
-var subs=[];ls.forEach(function(l){if(subs.indexOf(l.subject+' '+l.cls)<0)subs.push(l.subject+' '+l.cls)});
-h+='<tr><td><b>'+t+'</b></td><td>'+ls.length+'</td><td>'+(50-ls.length)+'</td><td>'+subs.join(', ')+'</td></tr>'});
+var h='<table class="small"><tr><th>Teacher</th><th>Periods</th><th>Free</th></tr>';
+D.teachers.forEach(function(t){var n=D.lessons.filter(function(l){return l.teacher==t}).length;
+h+='<tr><td><b>'+t+'</b></td><td>'+n+'</td><td>'+(50-n)+'</td></tr>'});
 $('loadbox').innerHTML=h+'</table>';
-var r='<table><tr><th>Room</th><th>Periods Used</th></tr>';
+var r='<table class="small"><tr><th>Room</th><th>Used</th></tr>';
 D.rooms.forEach(function(x){r+='<tr><td><b>'+x+'</b></td><td>'+D.lessons.filter(function(l){return l.room==x}).length+'</td></tr>'});
-$('roombox').innerHTML=D.rooms.length?r+'</table>':'<div class="card">No rooms yet. Add Science Lab in Rooms.</div>'}
-function render(){$('hdr').textContent=D.school;$('school').value=D.school;
+$('roombox').innerHTML=D.rooms.length?r+'</table>':'<div class="card">No rooms yet.</div>'}
+function render(){$('hdr').textContent=D.school;$('subhdr').textContent=D.motto+(D.term?' | '+D.term:'');
+$('school').value=D.school;$('motto').value=D.motto;$('term').value=D.term;
 $('stats').innerHTML='Classes: '+D.classes.length+'<br>Teachers: '+D.teachers.length+'<br>Subjects: '+D.subjects.length+'<br>Rooms: '+D.rooms.length+'<br>Assignments: '+D.assignments.length+'<br>Lessons: '+D.lessons.length;
 list('clist','classes');list('tlist','teachers');list('slist','subjects');list('rlist','rooms');
 options('aclass',D.classes,'Choose Class');options('asubject',D.subjects,'Choose Subject');options('ateacher',D.teachers,'Choose Teacher');options('aroom',D.rooms,'No Room / Choose Room');
@@ -125,7 +136,8 @@ $('ulist').innerHTML=D.unavail.map(function(u,i){return '<div class="card">BLOCK
 $('alist').innerHTML=D.assignments.map(function(a,i){return '<div class="card">'+a.cls+' - '+a.subject+' - '+a.teacher+(a.room?' - '+a.room:'')+' - '+a.periods+'/week'+(a.dbl?' (Double)':'')+' <button class="del" onclick="delItem(\'assignments\','+i+')">Delete</button></div>'}).join('');
 var fc=$('fclass').value,ft=$('fteacher').value;
 $('tttitle').textContent=D.school+' - '+(fc||ft||'All Classes')+' Timetable';
+$('ttsub').textContent=D.motto+(D.term?' | '+D.term:'');
 $('gridbox').innerHTML=makeGrid(fc,ft,true);reports()}
 function exportData(){$('btext').value=JSON.stringify(D);$('btext').select();document.execCommand('copy');alert('Backup copied')}
-function importData(){try{D=JSON.parse($('btext').value);D.assignments=D.assignments||[];D.unavail=D.unavail||[];D.rooms=D.rooms||[];save();alert('Restored')}catch(e){alert('Invalid backup')}}
+function importData(){try{D=JSON.parse($('btext').value);D.assignments=D.assignments||[];D.unavail=D.unavail||[];D.rooms=D.rooms||[];D.pin=D.pin||'1234';save();alert('Restored')}catch(e){alert('Invalid backup')}}
 </script></body></html>
