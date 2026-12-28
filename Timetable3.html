@@ -16,6 +16,8 @@ table{width:100%;border-collapse:collapse;background:white}
 th,td{border:1px solid #d7dce8;padding:10px;text-align:center}
 th{background:#172033;color:white}
 td[contenteditable]{background:#fffdf2}
+.break{background:#ffe9a8;font-weight:bold}
+.lunch{background:#d9f2d0;font-weight:bold}
 .hidden{display:none}
 .note{color:#5b657a;font-size:14px}
 </style>
@@ -33,13 +35,16 @@ td[contenteditable]{background:#fffdf2}
 <div style="overflow-x:auto">
 <table id="table">
 <tr><th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th></tr>
-<tr><td>08:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>09:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>10:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>11:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>12:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>13:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
-<tr><td>14:00</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>7:30-8:10</td><td contenteditable>Maths</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>8:10-8:50</td><td contenteditable>Science</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>8:50-9:30</td><td contenteditable>English</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>9:30-10:10</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr class="break"><td>10:10-11:00</td><td colspan="5">BREAK</td></tr>
+<tr><td>11:00-11:40</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>11:40-12:20</td><td contenteditable>Shona</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr><td>12:20-1:10</td><td contenteditable>ICT</td><td contenteditable></td><td contenteditable></td><td contenteditable></td><td contenteditable></td></tr>
+<tr class="lunch"><td>1:10-2:10</td><td colspan="5">LUNCH</td></tr>
+<tr><td>2:10-4:00</td><td>Study Time</td><td>Sports Activities</td><td>Study Time</td><td>Sports Activities</td><td>Activities</td></tr>
 </table>
 </div>
 <p class="note">Tap any empty box to type a subject. Changes save on this phone.</p>
@@ -57,11 +62,11 @@ function unlock(){
  }
 }
 function save(){
- localStorage.setItem('spotlightTimetable',document.getElementById('table').innerHTML);
+ localStorage.setItem('spotlightTimetableV2',document.getElementById('table').innerHTML);
  alert('Saved');
 }
 function load(){
- const saved=localStorage.getItem('spotlightTimetable');
+ const saved=localStorage.getItem('spotlightTimetableV2');
  if(saved)document.getElementById('table').innerHTML=saved;
 }
 </script>
