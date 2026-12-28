@@ -5,8 +5,8 @@ main{padding:18px;max-width:1100px;margin:auto}input,select,textarea,button{widt
 button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
 .del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}.wrap{overflow-x:auto}
 table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-width:700px}td,th{border:1px solid #888;padding:8px;text-align:center}th{background:#123a7a;color:#fff}
-.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}
-@media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px}}
+td.lesson{cursor:pointer;background:#eaf2ff}.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}
+@media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px}td.lesson{background:#fff}}
 </style></head><body>
 <div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" placeholder="PIN"><button onclick="unlock()">Unlock</button></main></div>
 <div id="app" class="hide"><header id="title"></header>
@@ -14,7 +14,9 @@ table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-wid
 <main>
 <section id="dash"><h2>Dashboard</h2><input id="school" placeholder="School name"><button onclick="saveSchool()">SAVE SCHOOL NAME</button><div id="stats" class="card"></div></section>
 <section id="classes" class="hide"><h2>Classes</h2><input id="cname" placeholder="Form 1A"><button onclick="addItem('classes','cname')">ADD CLASS</button><div id="clist"></div></section>
-<section id="teachers" class="hide"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><button onclick="addItem('teachers','tname')">ADD TEACHER</button><div id="tlist"></div></section>
+<section id="teachers" class="hide"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><button onclick="addItem('teachers','tname')">ADD TEACHER</button><div id="tlist"></div>
+<h2>Teacher Unavailable</h2><select id="uteacher"></select><select id="uday"></select><select id="utime"></select>
+<button onclick="addUnavail()">BLOCK THIS TIME</button><div id="ulist"></div></section>
 <section id="subjects" class="hide"><h2>Subjects</h2><input id="sname" placeholder="Mathematics"><button onclick="addItem('subjects','sname')">ADD SUBJECT</button><div id="slist"></div></section>
 <section id="assign" class="hide"><h2>Assign Subject Load</h2>
 <select id="aclass"></select><select id="asubject"></select><select id="ateacher"></select>
@@ -22,14 +24,14 @@ table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-wid
 <select id="dbl"><option value="">Single periods</option><option value="1">Double periods</option></select>
 <button onclick="addAssign()">ADD ASSIGNMENT</button>
 <button class="green" onclick="generate()">⚡ SMART AUTO-GENERATE</button><div id="alist"></div></section>
-<section id="tt" class="hide"><h2 id="tttitle"></h2>
+<section id="tt" class="hide"><h2 id="tttitle"></h2><p class="noprint">👆 Tap a lesson to Move / Delete. Tap empty box to Add.</p>
 <select id="fclass" onchange="render()"></select><select id="fteacher" onchange="render()"></select>
 <button class="noprint" onclick="window.print()">PRINT / SAVE PDF</button><div class="wrap" id="lessons"></div></section>
 <section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8"></textarea><button onclick="importData()">RESTORE BACKUP</button></section>
 </main></div>
 <script>
 let D=JSON.parse(localStorage.spotlight2||'{"classes":[],"teachers":[],"subjects":[],"lessons":[]}');
-D.assignments=D.assignments||[];D.school=D.school||'Spotlight Academy';
+D.assignments=D.assignments||[];D.unavail=D.unavail||[];D.school=D.school||'Spotlight Academy';
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const TIMES=['7:30 AM','8:10 AM','8:50 AM','9:30 AM','10:30 AM','11:10 AM','11:50 AM','12:30 PM','2:00 PM','2:40 PM'];
 function save(){localStorage.spotlight2=JSON.stringify(D);render()}
@@ -42,37 +44,25 @@ function options(id,arr,label){let e=document.getElementById(id),v=e.value;e.inn
 function list(id,k){document.getElementById(id).innerHTML=D[k].map((x,i)=>'<div class="card">'+x+' <button class="del" onclick="delItem(\''+k+'\','+i+')">Delete</button></div>').join('')}
 function addAssign(){let a={cls:aclass.value,subject:asubject.value,teacher:ateacher.value,periods:+periods.value,dbl:!!dbl.value};
 if(!a.cls||!a.subject||!a.teacher)return alert('Choose all');D.assignments.push(a);save();alert('Assignment added')}
-function free(day,time,a){return !D.lessons.some(l=>l.day==day&&l.time==time&&(l.cls==a.cls||l.teacher==a.teacher))}
+function addUnavail(){if(!uteacher.value)return alert('Choose teacher');
+D.unavail.push({teacher:uteacher.value,day:uday.value,time:utime.value});save();alert('Blocked')}
+function blocked(teacher,day,time){return D.unavail.some(u=>u.teacher==teacher&&u.day==day&&u.time==time)}
+function clash(day,time,cls,teacher,ignore){return D.lessons.some((l,i)=>i!=ignore&&l.day==day&&l.time==time&&(l.cls==cls||l.teacher==teacher))}
+function free(day,time,a){return !clash(day,time,a.cls,a.teacher,-1)&&!blocked(a.teacher,day,time)}
 function generate(){if(!D.assignments.length)return alert('Add assignments first');if(!confirm('Replace timetable?'))return;
 D.lessons=[];let failed=0,jobs=[];
 D.assignments.forEach(a=>{let p=a.periods;while(p>0){let size=(a.dbl&&p>=2)?2:1;jobs.push({...a,size});p-=size}});
 jobs.sort((a,b)=>b.size-a.size||Math.random()-.5);
 jobs.forEach(a=>{let best=null,bestScore=1e9;
 DAYS.forEach(day=>{TIMES.forEach((time,ti)=>{
-if(ti+a.size>10)return;if(a.size==2&&(ti==3||ti==7))return;
+if(ti+a.size>10||(a.size==2&&(ti==3||ti==7)))return;
 for(let k=0;k<a.size;k++)if(!free(day,TIMES[ti+k],a))return;
 let score=Math.random()*20+ti;
 score+=D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.day==day).length*100;
 score+=D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.time==time).length*40;
 score+=D.lessons.filter(l=>l.teacher==a.teacher&&l.day==day).length*8;
-score+=D.lessons.filter(l=>l.cls==a.cls&&l.day==day).length*3;
 if(score<bestScore){bestScore=score;best={day,ti}}} )});
 if(!best){failed+=a.size;return}
 for(let k=0;k<a.size;k++)D.lessons.push({day:best.day,time:TIMES[best.ti+k],cls:a.cls,teacher:a.teacher,subject:a.subject})});
 save();show('tt');alert('Smart generated '+D.lessons.length+' lessons'+(failed?'. Failed '+failed:''))}
-function grid(){let fc=fclass.value,ft=fteacher.value;tttitle.textContent=D.school+' - '+(fc||ft||'All Classes')+' Timetable';
-let h='<table><tr><th>Time</th>'+DAYS.map(d=>'<th>'+d+'</th>').join('')+'</tr>';
-TIMES.forEach(t=>{if(t=='10:30 AM')h+='<tr class="break"><td>10:10 AM</td><td colspan="5">BREAK</td></tr>';
-if(t=='2:00 PM')h+='<tr class="break"><td>1:10 PM</td><td colspan="5">LUNCH</td></tr>';
-h+='<tr><td><b>'+t+'</b></td>'+DAYS.map(d=>{let x=D.lessons.find(l=>l.day==d&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft));
-return '<td>'+(x?'<span class="subj">'+x.subject+'</span><br>'+(fc?x.teacher:x.cls+'<br>'+x.teacher):'')+'</td>'}).join('')+'</tr>'});
-lessons.innerHTML=h+'</table>'}
-function render(){title.textContent=D.school;school.value=D.school;
-stats.innerHTML='Classes: '+D.classes.length+'<br>Teachers: '+D.teachers.length+'<br>Subjects: '+D.subjects.length+'<br>Assignments: '+D.assignments.length+'<br>Lessons: '+D.lessons.length;
-list('clist','classes');list('tlist','teachers');list('slist','subjects');
-options('aclass',D.classes,'Choose Class');options('asubject',D.subjects,'Choose Subject');options('ateacher',D.teachers,'Choose Teacher');
-options('fclass',D.classes,'All Classes');options('fteacher',D.teachers,'All Teachers');
-alist.innerHTML=D.assignments.map((a,i)=>'<div class="card">'+a.cls+' - '+a.subject+' - '+a.teacher+' - '+a.periods+'/week'+(a.dbl?' (Double)':'')+' <button class="del" onclick="delItem(\'assignments\','+i+')">Delete</button></div>').join('');grid()}
-function exportData(){btext.value=JSON.stringify(D);btext.select();document.execCommand('copy');alert('Backup copied')}
-function importData(){try{D=JSON.parse(btext.value);D.assignments=D.assignments||[];save();alert('Restored')}catch(e){alert('Invalid backup')}}
-</script></body></html>
+function editLesson(i){let l=D.lessons
