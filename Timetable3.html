@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotlight Academy Timetable</title>
+<style>body{font-family:Arial;margin:20px;background:#f4f6fb}h1{color:#173a7a}input,select,button{padding:12px;margin:5px 0;width:100%;box-sizing:border-box;font-size:16px}button{background:#173a7a;color:#fff;border:0;border-radius:8px}.card{background:#fff;padding:14px;margin:10px 0;border-radius:10px;box-shadow:0 2px 6px #ccc}.del{background:#c0392b;width:auto;padding:6px 12px}</style></head>
+<body><h1>Spotlight Academy Timetable</h1>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+<input id="time" type="time" value="07:30">
+<input id="subject" placeholder="Subject e.g. Maths">
+<button onclick="add()">ADD</button>
+<div id="list"></div>
+<script>
+let data=JSON.parse(localStorage.getItem('tt')||'[]');
+function show(){list.innerHTML=data.map((x,i)=>`<div class="card"><b>${x.day}</b> ${x.time}<br>${x.subject}<br><button class="del" onclick="del(${i})">Delete</button></div>`).join('')}
+function add(){if(!subject.value)return alert('Type subject');data.push({day:day.value,time:time.value,subject:subject.value});data.sort((a,b)=>a.time.localeCompare(b.time));localStorage.setItem('tt',JSON.stringify(data));subject.value='';show()}
+function del(i){data.splice(i,1);localStorage.setItem('tt',JSON.stringify(data));show()}
+show();
+</script></body></html>
