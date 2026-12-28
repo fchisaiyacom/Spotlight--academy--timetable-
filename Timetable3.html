@@ -1,17 +1,35 @@
 <!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spotlight Academy Timetable</title>
-<style>body{font-family:Arial;margin:20px;background:#f4f6fb}h1{color:#173a7a}input,select,button{padding:12px;margin:5px 0;width:100%;box-sizing:border-box;font-size:16px}button{background:#173a7a;color:#fff;border:0;border-radius:8px}.card{background:#fff;padding:14px;margin:10px 0;border-radius:10px;box-shadow:0 2px 6px #ccc}.del{background:#c0392b;width:auto;padding:6px 12px}</style></head>
-<body><h1>Spotlight Academy Timetable</h1>
-<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
-<input id="time" type="time" value="07:30">
-<input id="subject" placeholder="Subject e.g. Maths">
-<button onclick="add()">ADD</button>
-<div id="list"></div>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Academy</title>
+<style>body{font-family:Arial;margin:0;background:#eef2f8}header{background:#123a7a;color:#fff;padding:16px;display:flex;gap:14px;align-items:center}header button{font-size:22px;background:none;border:0;color:#fff}main{padding:18px}input,select,button.add{width:100%;padding:13px;margin:6px 0;box-sizing:border-box;font-size:16px}button.add{background:#123a7a;color:#fff;border:0;border-radius:8px}.card{background:#fff;padding:14px;margin:10px 0;border-radius:10px;box-shadow:0 2px 6px #bbb}#menu{background:#123a7a;padding:10px;display:none}#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:13px;font-size:17px}.del{background:#c0392b;color:#fff;border:0;padding:7px 12px;border-radius:6px}#pin{max-width:340px;margin:80px auto;background:#fff;padding:24px;border-radius:14px;text-align:center}</style></head>
+<body>
+<div id="pin"><h2>SA Administrator</h2><p>Enter PIN</p><input id="p" type="password" inputmode="numeric" placeholder="PIN"><button class="add" onclick="unlock()">Unlock</button></div>
+<div id="app" style="display:none">
+<header><button onclick="menu.style.display=menu.style.display=='block'?'none':'block'">☰</button><b>Spotlight Academy</b></header>
+<div id="menu"><button onclick="go('dash')">Dashboard</button><button onclick="go('classes')">Classes</button><button onclick="go('teachers')">Teachers</button><button onclick="go('tt')">Timetable</button></div>
+<main>
+<section id="dash"><h2>Dashboard</h2><div id="stats"></div></section>
+<section id="classes" style="display:none"><h2>Classes</h2><input id="cname" placeholder="Class e.g. Form 1"><button class="add" onclick="addClass()">ADD CLASS</button><div id="clist"></div></section>
+<section id="teachers" style="display:none"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><input id="tsub" placeholder="Subject"><button class="add" onclick="addTeacher()">ADD TEACHER</button><div id="tlist"></div></section>
+<section id="tt" style="display:none"><h2>Timetable</h2>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
+<input id="time" type="time" value="07:30"><input id="subject" placeholder="Subject e.g. Maths">
+<select id="cls"></select><select id="teach"></select>
+<button class="add" onclick="addTT()">ADD</button><div id="ttlist"></div></section>
+</main></div>
 <script>
-let data=JSON.parse(localStorage.getItem('tt')||'[]');
-function show(){list.innerHTML=data.map((x,i)=>`<div class="card"><b>${x.day}</b> ${x.time}<br>${x.subject}<br><button class="del" onclick="del(${i})">Delete</button></div>`).join('')}
-function add(){if(!subject.value)return alert('Type subject');data.push({day:day.value,time:time.value,subject:subject.value});data.sort((a,b)=>a.time.localeCompare(b.time));localStorage.setItem('tt',JSON.stringify(data));subject.value='';show()}
-function del(i){data.splice(i,1);localStorage.setItem('tt',JSON.stringify(data));show()}
-show();
+let D;try{D=JSON.parse(localStorage.getItem('sa2'))||{c:[],t:[],tt:[]}}catch(e){D={c:[],t:[],tt:[]}}
+function save(){localStorage.setItem('sa2',JSON.stringify(D));show()}
+function unlock(){if(p.value=='1234'){pin.style.display='none';app.style.display='block';show()}else alert('Wrong PIN')}
+function go(id){['dash','classes','teachers','tt'].forEach(x=>document.getElementById(x).style.display=x==id?'block':'none');menu.style.display='none';show()}
+function addClass(){if(cname.value){D.c.push(cname.value);cname.value='';save()}}
+function addTeacher(){if(tname.value){D.t.push(tname.value+' - '+tsub.value);tname.value='';tsub.value='';save()}}
+function addTT(){if(!subject.value)return alert('Type subject');D.tt.push({day:day.value,time:time.value,subject:subject.value,cls:cls.value,teach:teach.value});subject.value='';save()}
+function del(k,i){D[k].splice(i,1);save()}
+function show(){
+stats.innerHTML=`<div class="card">Classes: ${D.c.length}</div><div class="card">Teachers: ${D.t.length}</div><div class="card">Lessons: ${D.tt.length}</div>`;
+clist.innerHTML=D.c.map((x,i)=>`<div class="card">${x} <button class="del" onclick="del('c',${i})">Delete</button></div>`).join('')||'No records';
+tlist.innerHTML=D.t.map((x,i)=>`<div class="card">${x} <button class="del" onclick="del('t',${i})">Delete</button></div>`).join('')||'No records';
+cls.innerHTML=D.c.map(x=>`<option>${x}</option>`).join('')||'<option>No class yet</option>';
+teach.innerHTML=D.t.map(x=>`<option>${x}</option>`).join('')||'<option>No teacher yet</option>';
+ttlist.innerHTML=D.tt.map((x,i)=>`<div class="card"><b>${x.day} ${x.time}</b><br>${x.subject}<br>${x.cls} | ${x.teach}<br><button class="del" onclick="del('tt',${i})">Delete</button></div>`).join('')||'No records';}
 </script></body></html>
