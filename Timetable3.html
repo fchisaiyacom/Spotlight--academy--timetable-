@@ -1,26 +1,28 @@
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Timetable Pro</title><style>
 body{font-family:Arial;margin:0;background:#eef2f7}header{background:#123a7a;color:#fff;padding:18px;font-size:22px;font-weight:bold}
 nav{background:#123a7a;padding:0 15px 15px}nav button{width:auto;margin:4px;padding:10px}
-main{padding:18px;max-width:900px;margin:auto}input,select,textarea,button{width:100%;padding:14px;margin:7px 0;font-size:17px;box-sizing:border-box}
+main{padding:18px;max-width:1100px;margin:auto}input,select,textarea,button{width:100%;padding:14px;margin:7px 0;font-size:17px;box-sizing:border-box}
 button{background:#123a7a;color:#fff;border:0;border-radius:6px}.green{background:#16803c}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
-.del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}table{width:100%;background:#fff;border-collapse:collapse;font-size:14px}td,th{border:1px solid #999;padding:7px}
-@media print{header,nav,.noprint{display:none}body{background:#fff}}
+.del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}.wrap{overflow-x:auto}
+table{width:100%;background:#fff;border-collapse:collapse;font-size:13px;min-width:700px}td,th{border:1px solid #888;padding:8px;text-align:center}th{background:#123a7a;color:#fff}
+.break{background:#ffe082;font-weight:bold}.subj{font-weight:bold;color:#123a7a}
+@media print{header,nav,.noprint{display:none}body{background:#fff}main{max-width:none}table{min-width:0;font-size:11px}}
 </style></head><body>
 <div id="lock"><main><h1>Spotlight Timetable Pro</h1><input id="pin" type="password" placeholder="PIN"><button onclick="unlock()">Unlock</button></main></div>
-<div id="app" class="hide"><header id="title">Spotlight Academy</header>
+<div id="app" class="hide"><header id="title"></header>
 <nav><button onclick="show('dash')">Dashboard</button><button onclick="show('classes')">Classes</button><button onclick="show('teachers')">Teachers</button><button onclick="show('subjects')">Subjects</button><button onclick="show('assign')">Assign</button><button onclick="show('tt')">Timetable</button><button onclick="show('backup')">Backup</button></nav>
 <main>
 <section id="dash"><h2>Dashboard</h2><input id="school" placeholder="School name"><button onclick="saveSchool()">SAVE SCHOOL NAME</button><div id="stats" class="card"></div></section>
 <section id="classes" class="hide"><h2>Classes</h2><input id="cname" placeholder="Form 1A"><button onclick="addItem('classes','cname')">ADD CLASS</button><div id="clist"></div></section>
 <section id="teachers" class="hide"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><button onclick="addItem('teachers','tname')">ADD TEACHER</button><div id="tlist"></div></section>
 <section id="subjects" class="hide"><h2>Subjects</h2><input id="sname" placeholder="Mathematics"><button onclick="addItem('subjects','sname')">ADD SUBJECT</button><div id="slist"></div></section>
-<section id="assign" class="hide"><h2>Assign Subject Load</h2><p>Example: Form 1A, Mathematics, Mr Chisaiya, 5 periods per week</p>
+<section id="assign" class="hide"><h2>Assign Subject Load</h2>
 <select id="aclass"></select><select id="asubject"></select><select id="ateacher"></select>
 <input id="periods" type="number" value="5" min="1" max="15"><button onclick="addAssign()">ADD ASSIGNMENT</button>
 <button class="green" onclick="generate()">⚡ AUTO-GENERATE TIMETABLE</button><div id="alist"></div></section>
-<section id="tt" class="hide"><h2 id="tttitle">Timetable</h2>
+<section id="tt" class="hide"><h2 id="tttitle"></h2>
 <select id="fclass" onchange="render()"></select><select id="fteacher" onchange="render()"></select>
-<button class="noprint" onclick="window.print()">PRINT / SAVE PDF</button><div id="lessons"></div></section>
+<button class="noprint" onclick="window.print()">PRINT / SAVE PDF</button><div class="wrap" id="lessons"></div></section>
 <section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8"></textarea><button onclick="importData()">RESTORE BACKUP</button></section>
 </main></div>
 <script>
@@ -37,30 +39,29 @@ function delItem(k,i){if(confirm('Delete?')){D[k].splice(i,1);save()}}
 function options(id,arr,label){let e=document.getElementById(id),v=e.value;e.innerHTML='<option value="">'+label+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');e.value=v}
 function list(id,k){document.getElementById(id).innerHTML=D[k].map((x,i)=>'<div class="card">'+x+' <button class="del" onclick="delItem(\''+k+'\','+i+')">Delete</button></div>').join('')}
 function addAssign(){let a={cls:aclass.value,subject:asubject.value,teacher:ateacher.value,periods:+periods.value};
-if(!a.cls||!a.subject||!a.teacher)return alert('Choose class, subject, teacher');
-D.assignments.push(a);save();alert('Assignment added')}
-function generate(){if(!D.assignments.length)return alert('Add assignments first');
-if(!confirm('Replace current timetable with auto-generated?'))return;
-D.lessons=[];let failed=0;
-let jobs=[];D.assignments.forEach(a=>{for(let i=0;i<a.periods;i++)jobs.push(a)});
-jobs.sort(()=>Math.random()-.5);
-jobs.forEach((a,n)=>{let placed=false;
+if(!a.cls||!a.subject||!a.teacher)return alert('Choose all');D.assignments.push(a);save();alert('Assignment added')}
+function generate(){if(!D.assignments.length)return alert('Add assignments first');if(!confirm('Replace timetable?'))return;
+D.lessons=[];let failed=0,jobs=[];D.assignments.forEach(a=>{for(let i=0;i<a.periods;i++)jobs.push(a)});jobs.sort(()=>Math.random()-.5);
+jobs.forEach(a=>{let placed=false;
 let days=[...DAYS].sort((x,y)=>D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.day==x).length-D.lessons.filter(l=>l.cls==a.cls&&l.subject==a.subject&&l.day==y).length);
-for(let day of days){for(let time of TIMES){
-if(D.lessons.some(l=>l.day==day&&l.time==time&&(l.cls==a.cls||l.teacher==a.teacher)))continue;
-D.lessons.push({day,time,cls:a.cls,teacher:a.teacher,subject:a.subject});placed=true;break}
-if(placed)break}
-if(!placed)failed++});
-save();show('tt');alert('Generated '+D.lessons.length+' lessons'+(failed?'. Failed '+failed+', reduce periods or add teachers':''))}
-function render(){title.textContent=D.school;school.value=D.school;tttitle.textContent=D.school+' Timetable';
+for(let day of days){for(let time of TIMES){if(D.lessons.some(l=>l.day==day&&l.time==time&&(l.cls==a.cls||l.teacher==a.teacher)))continue;
+D.lessons.push({day,time,cls:a.cls,teacher:a.teacher,subject:a.subject});placed=true;break}if(placed)break}
+if(!placed)failed++});save();show('tt');alert('Generated '+D.lessons.length+' lessons'+(failed?'. Failed '+failed:''))}
+function grid(){let fc=fclass.value,ft=fteacher.value;
+tttitle.textContent=D.school+' - '+(fc||ft||'All Classes')+' Timetable';
+let h='<table><tr><th>Time</th>'+DAYS.map(d=>'<th>'+d+'</th>').join('')+'</tr>';
+TIMES.forEach((t,i)=>{if(t=='10:30 AM')h+='<tr class="break"><td>10:10 AM</td><td colspan="5">BREAK</td></tr>';
+if(t=='2:00 PM')h+='<tr class="break"><td>1:10 PM</td><td colspan="5">LUNCH</td></tr>';
+h+='<tr><td><b>'+t+'</b></td>'+DAYS.map(d=>{
+let x=D.lessons.find(l=>l.day==d&&l.time==t&&(!fc||l.cls==fc)&&(!ft||l.teacher==ft));
+return '<td>'+(x?'<span class="subj">'+x.subject+'</span><br>'+(fc?x.teacher:x.cls+'<br>'+x.teacher):'')+'</td>'}).join('')+'</tr>'});
+lessons.innerHTML=h+'</table>'}
+function render(){title.textContent=D.school;school.value=D.school;
 stats.innerHTML='Classes: '+D.classes.length+'<br>Teachers: '+D.teachers.length+'<br>Subjects: '+D.subjects.length+'<br>Assignments: '+D.assignments.length+'<br>Lessons: '+D.lessons.length;
 list('clist','classes');list('tlist','teachers');list('slist','subjects');
 options('aclass',D.classes,'Choose Class');options('asubject',D.subjects,'Choose Subject');options('ateacher',D.teachers,'Choose Teacher');
 options('fclass',D.classes,'All Classes');options('fteacher',D.teachers,'All Teachers');
-alist.innerHTML=D.assignments.map((a,i)=>'<div class="card">'+a.cls+' - '+a.subject+' - '+a.teacher+' - '+a.periods+'/week <button class="del" onclick="delItem(\'assignments\','+i+')">Delete</button></div>').join('');
-let rows=D.lessons.filter(x=>(!fclass.value||x.cls==fclass.value)&&(!fteacher.value||x.teacher==fteacher.value));
-rows.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||TIMES.indexOf(a.time)-TIMES.indexOf(b.time));
-lessons.innerHTML='<table><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th></tr>'+rows.map(x=>'<tr><td>'+x.day+'</td><td>'+x.time+'</td><td>'+x.cls+'</td><td>'+x.subject+'</td><td>'+x.teacher+'</td></tr>').join('')+'</table>'}
+alist.innerHTML=D.assignments.map((a,i)=>'<div class="card">'+a.cls+' - '+a.subject+' - '+a.teacher+' - '+a.periods+'/week <button class="del" onclick="delItem(\'assignments\','+i+')">Delete</button></div>').join('');grid()}
 function exportData(){btext.value=JSON.stringify(D);btext.select();document.execCommand('copy');alert('Backup copied')}
 function importData(){try{D=JSON.parse(btext.value);D.assignments=D.assignments||[];save();alert('Restored')}catch(e){alert('Invalid backup')}}
 </script></body></html>
