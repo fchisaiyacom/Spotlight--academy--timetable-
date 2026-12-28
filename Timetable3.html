@@ -1,35 +1,50 @@
-<!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Academy</title>
-<style>body{font-family:Arial;margin:0;background:#eef2f8}header{background:#123a7a;color:#fff;padding:16px;display:flex;gap:14px;align-items:center}header button{font-size:22px;background:none;border:0;color:#fff}main{padding:18px}input,select,button.add{width:100%;padding:13px;margin:6px 0;box-sizing:border-box;font-size:16px}button.add{background:#123a7a;color:#fff;border:0;border-radius:8px}.card{background:#fff;padding:14px;margin:10px 0;border-radius:10px;box-shadow:0 2px 6px #bbb}#menu{background:#123a7a;padding:10px;display:none}#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:13px;font-size:17px}.del{background:#c0392b;color:#fff;border:0;padding:7px 12px;border-radius:6px}#pin{max-width:340px;margin:80px auto;background:#fff;padding:24px;border-radius:14px;text-align:center}</style></head>
-<body>
-<div id="pin"><h2>SA Administrator</h2><p>Enter PIN</p><input id="p" type="password" inputmode="numeric" placeholder="PIN"><button class="add" onclick="unlock()">Unlock</button></div>
-<div id="app" style="display:none">
-<header><button onclick="menu.style.display=menu.style.display=='block'?'none':'block'">☰</button><b>Spotlight Academy</b></header>
-<div id="menu"><button onclick="go('dash')">Dashboard</button><button onclick="go('classes')">Classes</button><button onclick="go('teachers')">Teachers</button><button onclick="go('tt')">Timetable</button></div>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight Academy</title><style>
+body{font-family:Arial;margin:0;background:#eef2f7}header{background:#123a7a;color:#fff;padding:18px;font-size:22px;font-weight:bold}
+nav{background:#123a7a;padding:0 18px 15px}nav button{width:auto;margin:4px;padding:10px}
+main{padding:18px;max-width:800px;margin:auto}input,select,textarea,button{width:100%;padding:14px;margin:7px 0;font-size:17px;box-sizing:border-box}
+button{background:#123a7a;color:#fff;border:0;border-radius:6px}.card{background:#fff;padding:15px;margin:10px 0;border-radius:8px}
+.del{background:#c62828;width:auto;padding:8px 12px}.hide{display:none}table{width:100%;background:#fff;border-collapse:collapse}td,th{border:1px solid #999;padding:8px}
+@media print{header,nav,.noprint{display:none}body{background:#fff}}
+</style></head><body>
+<div id="lock"><main><h1>Spotlight Academy</h1><input id="pin" type="password" placeholder="PIN"><button onclick="unlock()">Unlock</button></main></div>
+<div id="app" class="hide"><header>Spotlight Academy</header>
+<nav><button onclick="show('dash')">Dashboard</button><button onclick="show('classes')">Classes</button><button onclick="show('teachers')">Teachers</button><button onclick="show('subjects')">Subjects</button><button onclick="show('tt')">Timetable</button><button onclick="show('backup')">Backup</button></nav>
 <main>
-<section id="dash"><h2>Dashboard</h2><div id="stats"></div></section>
-<section id="classes" style="display:none"><h2>Classes</h2><input id="cname" placeholder="Class e.g. Form 1"><button class="add" onclick="addClass()">ADD CLASS</button><div id="clist"></div></section>
-<section id="teachers" style="display:none"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><input id="tsub" placeholder="Subject"><button class="add" onclick="addTeacher()">ADD TEACHER</button><div id="tlist"></div></section>
-<section id="tt" style="display:none"><h2>Timetable</h2>
+<section id="dash"><h2>Dashboard</h2><div id="stats" class="card"></div></section>
+<section id="classes" class="hide"><h2>Classes</h2><input id="cname" placeholder="e.g. Form 1A"><button onclick="addItem('classes','cname')">ADD CLASS</button><div id="clist"></div></section>
+<section id="teachers" class="hide"><h2>Teachers</h2><input id="tname" placeholder="Teacher name"><button onclick="addItem('teachers','tname')">ADD TEACHER</button><div id="tlist"></div></section>
+<section id="subjects" class="hide"><h2>Subjects</h2><input id="sname" placeholder="e.g. Mathematics"><button onclick="addItem('subjects','sname')">ADD SUBJECT</button><div id="slist"></div></section>
+<section id="tt" class="hide"><h2>Timetable</h2>
 <select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
-<input id="time" type="time" value="07:30"><input id="subject" placeholder="Subject e.g. Maths">
-<select id="cls"></select><select id="teach"></select>
-<button class="add" onclick="addTT()">ADD</button><div id="ttlist"></div></section>
+<select id="time"><option>7:30 AM</option><option>8:10 AM</option><option>8:50 AM</option><option>9:30 AM</option><option>10:30 AM</option><option>11:10 AM</option><option>11:50 AM</option><option>12:30 PM</option><option>2:00 PM</option><option>2:40 PM</option></select>
+<select id="lclass"></select><select id="lteacher"></select><select id="lsubject"></select>
+<button onclick="addLesson()">ADD LESSON</button>
+<select id="filter" onchange="render()"></select>
+<button class="noprint" onclick="window.print()">PRINT TIMETABLE</button>
+<div id="lessons"></div></section>
+<section id="backup" class="hide"><h2>Backup</h2><button onclick="exportData()">COPY BACKUP</button><textarea id="btext" rows="8" placeholder="Paste backup here to restore"></textarea><button onclick="importData()">RESTORE BACKUP</button></section>
 </main></div>
 <script>
-let D;try{D=JSON.parse(localStorage.getItem('sa2'))||{c:[],t:[],tt:[]}}catch(e){D={c:[],t:[],tt:[]}}
-function save(){localStorage.setItem('sa2',JSON.stringify(D));show()}
-function unlock(){if(p.value=='1234'){pin.style.display='none';app.style.display='block';show()}else alert('Wrong PIN')}
-function go(id){['dash','classes','teachers','tt'].forEach(x=>document.getElementById(x).style.display=x==id?'block':'none');menu.style.display='none';show()}
-function addClass(){if(cname.value){D.c.push(cname.value);cname.value='';save()}}
-function addTeacher(){if(tname.value){D.t.push(tname.value+' - '+tsub.value);tname.value='';tsub.value='';save()}}
-function addTT(){if(!subject.value)return alert('Type subject');D.tt.push({day:day.value,time:time.value,subject:subject.value,cls:cls.value,teach:teach.value});subject.value='';save()}
-function del(k,i){D[k].splice(i,1);save()}
-function show(){
-stats.innerHTML=`<div class="card">Classes: ${D.c.length}</div><div class="card">Teachers: ${D.t.length}</div><div class="card">Lessons: ${D.tt.length}</div>`;
-clist.innerHTML=D.c.map((x,i)=>`<div class="card">${x} <button class="del" onclick="del('c',${i})">Delete</button></div>`).join('')||'No records';
-tlist.innerHTML=D.t.map((x,i)=>`<div class="card">${x} <button class="del" onclick="del('t',${i})">Delete</button></div>`).join('')||'No records';
-cls.innerHTML=D.c.map(x=>`<option>${x}</option>`).join('')||'<option>No class yet</option>';
-teach.innerHTML=D.t.map(x=>`<option>${x}</option>`).join('')||'<option>No teacher yet</option>';
-ttlist.innerHTML=D.tt.map((x,i)=>`<div class="card"><b>${x.day} ${x.time}</b><br>${x.subject}<br>${x.cls} | ${x.teach}<br><button class="del" onclick="del('tt',${i})">Delete</button></div>`).join('')||'No records';}
+let D=JSON.parse(localStorage.spotlight2||'{"classes":["Form 1A"],"teachers":["Mr Chisaiya"],"subjects":["Mathematics"],"lessons":[]}');
+function save(){localStorage.spotlight2=JSON.stringify(D);render()}
+function unlock(){if(pin.value=='1234'){lock.classList.add('hide');app.classList.remove('hide');render()}else alert('Wrong PIN')}
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.add('hide'));document.getElementById(id).classList.remove('hide')}
+function addItem(k,id){let v=document.getElementById(id).value.trim();if(!v)return;if(D[k].includes(v))return alert('Already exists');D[k].push(v);document.getElementById(id).value='';save()}
+function delItem(k,i){if(confirm('Delete?')){D[k].splice(i,1);save()}}
+function options(id,arr,label){document.getElementById(id).innerHTML='<option value="">'+label+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('')}
+function list(id,k){document.getElementById(id).innerHTML=D[k].map((x,i)=>'<div class="card">'+x+' <button class="del" onclick="delItem(\''+k+'\','+i+')">Delete</button></div>').join('')}
+function addLesson(){let L={day:day.value,time:time.value,cls:lclass.value,teacher:lteacher.value,subject:lsubject.value};
+if(!L.cls||!L.teacher||!L.subject)return alert('Choose class, teacher and subject');
+if(D.lessons.some(x=>x.day==L.day&&x.time==L.time&&x.teacher==L.teacher))return alert('CLASH: Teacher already has a lesson then');
+if(D.lessons.some(x=>x.day==L.day&&x.time==L.time&&x.cls==L.cls))return alert('CLASH: Class already has a lesson then');
+D.lessons.push(L);save();alert('Lesson saved')}
+function delLesson(i){if(confirm('Delete lesson?')){D.lessons.splice(i,1);save()}}
+function render(){stats.innerHTML='Classes: '+D.classes.length+'<br>Teachers: '+D.teachers.length+'<br>Subjects: '+D.subjects.length+'<br>Lessons: '+D.lessons.length;
+list('clist','classes');list('tlist','teachers');list('slist','subjects');
+options('lclass',D.classes,'Choose Class');options('lteacher',D.teachers,'Choose Teacher');options('lsubject',D.subjects,'Choose Subject');
+let f=filter.value;options('filter',D.classes,'All Classes');filter.value=f;
+let rows=D.lessons.map((x,i)=>({...x,i})).filter(x=>!f||x.cls==f).sort((a,b)=>a.day.localeCompare(b.day)||a.time.localeCompare(b.time));
+lessons.innerHTML='<table><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th><th class="noprint"></th></tr>'+rows.map(x=>'<tr><td>'+x.day+'</td><td>'+x.time+'</td><td>'+x.cls+'</td><td>'+x.subject+'</td><td>'+x.teacher+'</td><td class="noprint"><button class="del" onclick="delLesson('+x.i+')">X</button></td></tr>').join('')+'</table>'}
+function exportData(){btext.value=JSON.stringify(D);btext.select();document.execCommand('copy');alert('Backup copied. Paste it in WhatsApp/Notes to keep safe')}
+function importData(){try{D=JSON.parse(btext.value);save();alert('Restored')}catch(e){alert('Invalid backup')}}
 </script></body></html>
